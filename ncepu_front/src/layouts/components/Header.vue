@@ -1,7 +1,7 @@
 <template>
   <a-layout-header class="bg-white h-[60px] px-6 flex items-center justify-end shadow-sm">
-    <a-dropdown 
-      placement="bottomRight" 
+    <a-dropdown
+      placement="bottomRight"
       :trigger="['hover']"
       :getPopupContainer="(triggerNode: HTMLElement) => triggerNode.parentNode as HTMLElement"
       :overlayStyle="{
@@ -12,8 +12,8 @@
       }"
     >
       <div class="flex items-center cursor-pointer group">
-        <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center">
-          <UserOutlined class="text-white text-base" />
+        <div class="flex items-center justify-center w-8 h-8 bg-blue-500 rounded-full">
+          <UserOutlined class="text-base text-white" />
         </div>
         <span class="ml-2 text-gray-700">Admin</span>
       </div>
@@ -44,4 +44,4 @@ const handleLogout = () => {
   message.success('已退出登录');
   router.push('/login');
 };
-</script> 
+</script>

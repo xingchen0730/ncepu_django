@@ -17,18 +17,14 @@
               </a-select-option>
             </a-select>
 
-            <a-button type="primary" block @click="addCompare">
-              增加对比结果
-            </a-button>
+            <a-button type="primary" block @click="addCompare"> 增加对比结果 </a-button>
 
             <div v-if="compareList.length > 0" class="mt-4">
               <div class="mb-2 text-gray-500">已选择的算法：</div>
               <a-list :bordered="false">
                 <a-list-item v-for="item in compareList" :key="item.id">
                   <template #actions>
-                    <a-button type="link" danger @click="removeCompare(item)">
-                      移除
-                    </a-button>
+                    <a-button type="link" danger @click="removeCompare(item)"> 移除 </a-button>
                   </template>
                   {{ item.name }}
                 </a-list-item>
@@ -44,7 +40,7 @@
           <div class="space-y-4">
             <div v-for="chart in chartOptions" :key="chart.code" class="w-full">
               <a-card :title="chart.name">
-                <v-chart :option="chart.option" autoresize class="chart"/>
+                <v-chart :option="chart.option" autoresize class="chart" />
               </a-card>
             </div>
           </div>
@@ -60,12 +56,7 @@ import { message } from 'ant-design-vue';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { LineChart } from 'echarts/charts';
-import {
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  TitleComponent
-} from 'echarts/components';
+import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components';
 import VChart from 'vue-echarts';
 import type { Algorithm } from '@/types/algorithm';
 import executionApi from '@/api/execution';
@@ -74,14 +65,7 @@ import { cloneDeep } from 'lodash-es';
 import { createChartOption } from '@/utils/chart-helper';
 
 // 注册 ECharts 组件
-use([
-  CanvasRenderer,
-  LineChart,
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  TitleComponent
-]);
+use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent]);
 // 状态定义
 const algorithms = ref<Algorithm[]>([]);
 const selectedAlgorithmId = ref<number>();
@@ -94,7 +78,7 @@ const hasValidSelection = computed(() => selectedAlgorithm.value?.id != null);
 
 // 方法定义
 const handleAlgorithmChange = (id: number) => {
-  const algorithm = algorithms.value.find(a => a.id === id);
+  const algorithm = algorithms.value.find((a) => a.id === id);
   if (algorithm) {
     selectedAlgorithm.value = algorithm;
   }
@@ -107,7 +91,7 @@ const addCompare = async () => {
   }
 
   const algorithm = selectedAlgorithm.value!;
-  if (compareList.value.some(item => item.id === algorithm.id)) {
+  if (compareList.value.some((item) => item.id === algorithm.id)) {
     message.warning('该算法已添加');
     return;
   }
@@ -121,7 +105,7 @@ const addCompare = async () => {
     const newChartOptions = cloneDeep(chartOptions.value);
 
     // 更新现有图表
-    newChartOptions.forEach(chart => {
+    newChartOptions.forEach((chart) => {
       if (resultData[chart.code]) {
         chart.option = createChartOption(
           { name: chart.name, code: chart.code },
@@ -133,12 +117,10 @@ const addCompare = async () => {
     });
 
     // 添加新图表
-    algorithm.result_json.forEach(item => {
-      const existingChart = newChartOptions.find(chart => chart.code === item.code);
+    algorithm.result_json.forEach((item) => {
+      const existingChart = newChartOptions.find((chart) => chart.code === item.code);
       if (!existingChart && resultData[item.code]) {
-        newChartOptions.push(
-          createChartOption(item, algorithm, resultData[item.code])
-        );
+        newChartOptions.push(createChartOption(item, algorithm, resultData[item.code]));
       }
     });
 
@@ -151,8 +133,8 @@ const addCompare = async () => {
 // 添加移除对比方法
 const removeCompare = async (algorithm: Algorithm) => {
   // 从对比列表中移除
-  compareList.value = compareList.value.filter(item => item.id !== algorithm.id);
-  
+  compareList.value = compareList.value.filter((item) => item.id !== algorithm.id);
+
   if (compareList.value.length === 0) {
     // 如果没有对比算法了，清空图表
     chartOptions.value = [];
@@ -162,17 +144,15 @@ const removeCompare = async (algorithm: Algorithm) => {
   try {
     // 重新构建图表
     const newChartOptions: Array<{ name: string; code: string; option: any }> = [];
-    
+
     // 获取第一个算法的结果作为基础
     const baseAlgorithm = compareList.value[0];
     const baseResult = await executionApi.getResult(baseAlgorithm.id!);
-    
+
     // 为每个图表创建初始选项
     for (const item of baseAlgorithm.result_json) {
       if (baseResult.result_json[item.code]) {
-        newChartOptions.push(
-          createChartOption(item, baseAlgorithm, baseResult.result_json[item.code])
-        );
+        newChartOptions.push(createChartOption(item, baseAlgorithm, baseResult.result_json[item.code]));
       }
     }
 
@@ -181,7 +161,7 @@ const removeCompare = async (algorithm: Algorithm) => {
       const currentAlgorithm = compareList.value[i];
       const result = await executionApi.getResult(currentAlgorithm.id!);
 
-      newChartOptions.forEach(chart => {
+      newChartOptions.forEach((chart) => {
         if (result.result_json[chart.code]) {
           chart.option = createChartOption(
             { name: chart.name, code: chart.code },
@@ -226,4 +206,4 @@ init();
 :deep(.ant-card-body) {
   padding: 12px;
 }
-</style> 
+</style>

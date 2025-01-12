@@ -20,20 +20,8 @@
     </div>
 
     <!-- 弹窗表单 -->
-    <a-modal
-      v-model:open="modalVisible"
-      title="算法维护"
-      width="80%"
-      :footer="null"
-      @cancel="handleCancel"
-    >
-      <a-form
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        layout="vertical"
-        @finish="handleSubmit"
-      >
+    <a-modal v-model:open="modalVisible" title="算法维护" width="80%" :footer="null" @cancel="handleCancel">
+      <a-form ref="formRef" :model="formData" :rules="rules" layout="vertical" @finish="handleSubmit">
         <!-- 基本信息 -->
         <a-form-item label="名称" name="name">
           <a-input v-model:value="formData.name" placeholder="请输入名称" />
@@ -49,15 +37,11 @@
 
         <!-- 参数管理 -->
         <div class="mb-4">
-          <div class="flex justify-between items-center mb-2">
+          <div class="flex items-center justify-between mb-2">
             <span class="font-medium">参数管理</span>
             <a-button type="primary" size="small" @click="addParameter">添加参数</a-button>
           </div>
-          <a-table
-            :columns="parameterColumns"
-            :data-source="formData.parameter_json"
-            :pagination="false"
-          >
+          <a-table :columns="parameterColumns" :data-source="formData.parameter_json" :pagination="false">
             <template #bodyCell="{ column, record, index }">
               <template v-if="column.key === 'name'">
                 <a-input v-model:value="record.name" placeholder="参数名称" />
@@ -84,15 +68,11 @@
 
         <!-- 图形管理 -->
         <div class="mb-4">
-          <div class="flex justify-between items-center mb-2">
+          <div class="flex items-center justify-between mb-2">
             <span class="font-medium">图形管理</span>
             <a-button type="primary" size="small" @click="addGraphics">添加图形</a-button>
           </div>
-          <a-table
-            :columns="graphicsColumns"
-            :data-source="formData.result_json"
-            :pagination="false"
-          >
+          <a-table :columns="graphicsColumns" :data-source="formData.result_json" :pagination="false">
             <template #bodyCell="{ column, record, index }">
               <template v-if="column.key === 'code'">
                 <a-input v-model:value="record.code" placeholder="图形编码" />
@@ -177,9 +157,7 @@ const rules = {
     { required: true, message: '请输入名称' },
     { min: 2, max: 50, message: '名字长度2-50个字符' }
   ],
-  library_location: [
-    { required: true, message: '请输入算法位置' }
-  ]
+  library_location: [{ required: true, message: '请输入算法位置' }]
 };
 
 // 分页参数
@@ -273,4 +251,4 @@ const handleTableChange = (pag: any) => {
 
 // 初始化
 fetchData();
-</script> 
+</script>

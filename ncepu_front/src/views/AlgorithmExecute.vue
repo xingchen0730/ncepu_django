@@ -19,10 +19,7 @@
 
         <a-card v-if="selectedAlgorithm" class="mb-4">
           <template #title>参数设置</template>
-          <a-form
-            :model="parameterValues"
-            @finish="handleRun"
-          >
+          <a-form :model="parameterValues" @finish="handleRun">
             <a-form-item
               v-for="param in selectedAlgorithm.parameter_json"
               :key="param.name"
@@ -38,10 +35,7 @@
                 />
               </template>
               <template v-else>
-                <a-input
-                  v-model:value="parameterValues[param.name]"
-                  :placeholder="'请输入' + param.name"
-                />
+                <a-input v-model:value="parameterValues[param.name]" :placeholder="'请输入' + param.name" />
               </template>
             </a-form-item>
 
@@ -55,9 +49,7 @@
         <a-card v-if="lastParams" class="mb-4">
           <template #title>历史参数</template>
           <template #extra>
-            <a-button type="link" danger @click="clearResult">
-              清除结果
-            </a-button>
+            <a-button type="link" danger @click="clearResult"> 清除结果 </a-button>
           </template>
           <a-descriptions :column="1">
             <a-descriptions-item v-for="(value, key) in lastParams" :key="key" :label="key">
@@ -78,11 +70,7 @@
           <div class="grid gap-4">
             <div v-for="chart in chartOptions" :key="chart.code" class="w-full">
               <a-card :title="chart.name" class="chart-container">
-                <v-chart 
-                  :option="chart.option" 
-                  :autoresize="true"
-                  class="chart"
-                />
+                <v-chart :option="chart.option" :autoresize="true" class="chart" />
               </a-card>
             </div>
           </div>
@@ -98,26 +86,14 @@ import { message } from 'ant-design-vue';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { LineChart } from 'echarts/charts';
-import {
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  TitleComponent
-} from 'echarts/components';
+import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components';
 import VChart from 'vue-echarts';
 import type { Algorithm } from '@/types/algorithm';
 import executionApi from '@/api/execution';
 import { createChartOption } from '@/utils/chart-helper';
 
 // 注册必要的组件
-use([
-  CanvasRenderer,
-  LineChart,
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  TitleComponent
-]);
+use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent]);
 
 // 状态定义
 const loading = ref(false);
@@ -134,14 +110,13 @@ const hasValidAlgorithm = computed(() => selectedAlgorithm.value?.id != null);
 
 // 方法定义
 const handleAlgorithmChange = async (id: number) => {
-  const algorithm = algorithms.value.find(a => a.id === id);
+  const algorithm = algorithms.value.find((a) => a.id === id);
   if (algorithm) {
     selectedAlgorithm.value = algorithm;
     // 重置并设置默认参数值
-    algorithm.parameter_json.forEach(param => {
-      parameterValues[param.name] = param.type === 'int' || param.type === 'float'
-        ? Number(param.default_value)
-        : param.default_value;
+    algorithm.parameter_json.forEach((param) => {
+      parameterValues[param.name] =
+        param.type === 'int' || param.type === 'float' ? Number(param.default_value) : param.default_value;
     });
     await fetchLastResult(algorithm.id!);
   }
@@ -178,12 +153,8 @@ const fetchLastResult = async (algorithmId: number) => {
 
     // 更新图表选项
     if (selectedAlgorithm.value) {
-      chartOptions.value = selectedAlgorithm.value.result_json.map(item => 
-        createChartOption(
-          item,
-          selectedAlgorithm.value!,
-          result.result_json[item.code]
-        )
+      chartOptions.value = selectedAlgorithm.value.result_json.map((item) =>
+        createChartOption(item, selectedAlgorithm.value!, result.result_json[item.code])
       );
     }
   } catch (error) {
@@ -224,4 +195,4 @@ init();
 :deep(.ant-card-body) {
   padding: 12px;
 }
-</style> 
+</style>
