@@ -183,8 +183,8 @@ const removeCompare = async (algorithm: Algorithm) => {
 // 初始化
 const init = async () => {
   try {
-    const data = await algorithmApi.getList();
-    algorithms.value = data;
+    const data = await algorithmApi.getAlgorithms();
+    algorithms.value = data.results;
   } catch (error) {
     message.error('获取算法列表失败');
   }

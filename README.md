@@ -67,6 +67,8 @@ CREATE DATABASE ncepu_django CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 3. 初始化数据库：
 
    ```bash
+   poetry run python manage.py makemigrations algorithms
+
    poetry run python manage.py migrate
    ```
 

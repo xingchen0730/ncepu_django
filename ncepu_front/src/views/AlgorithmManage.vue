@@ -1,11 +1,6 @@
 <template>
   <div class="p-6">
     <div class="bg-white rounded-lg shadow-sm">
-      <!-- 头部操作区 -->
-      <div class="p-4 border-b">
-        <a-button type="primary" @click="handleAdd">新增</a-button>
-      </div>
-
       <!-- 表格区域 -->
       <a-table :columns="columns" :data-source="algorithms" :pagination="pagination" @change="handleTableChange">
         <template #bodyCell="{ column, record }">
@@ -107,7 +102,6 @@
 import { ref, reactive } from 'vue';
 import { message } from 'ant-design-vue';
 import type { Algorithm, Parameter, Graphics } from '@/types/algorithm';
-import type { PageResponse } from '@/api/algorithm';
 import algorithmApi from '@/api/algorithm';
 
 // 表格列定义
@@ -170,26 +164,12 @@ const pagination = reactive({
 // 方法
 const fetchData = async () => {
   try {
-    const res = await algorithmApi.getPage({
-      page: pagination.current,
-      size: pagination.pageSize
-    });
-    algorithms.value = res.records;
-    pagination.total = res.totalElements;
+    const res = await algorithmApi.getPage(pagination.current, pagination.pageSize);
+    algorithms.value = res.results;
+    pagination.total = res.count;
   } catch (error) {
     message.error('获取数据失败');
   }
-};
-
-const handleAdd = () => {
-  Object.assign(formData, {
-    name: '',
-    library_location: '',
-    description: '',
-    parameter_json: [],
-    result_json: []
-  });
-  modalVisible.value = true;
 };
 
 const handleView = (record: Algorithm) => {

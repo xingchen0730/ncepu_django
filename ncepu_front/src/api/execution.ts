@@ -1,5 +1,6 @@
 import { http } from '@/utils/request';
 import type { Algorithm } from '@/types/algorithm';
+import type { PaginatedResponse } from '@/types/common';
 
 export interface ExecutionResult {
   id: number;
@@ -25,13 +26,6 @@ export default {
    * @param id 执行ID
    */
   getResult(id: number | string): Promise<ExecutionResult> {
-    return http.get(`/api/algorithm/result/${id}`);
-  },
-
-  /**
-   * 获取算法列表（用于选择算法）
-   */
-  getAlgorithms(): Promise<Algorithm[]> {
-    return http.get('/api/algorithm/list');
+    return http.get(`/api/algorithm-result/${id}`);
   }
 };

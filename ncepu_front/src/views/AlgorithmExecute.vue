@@ -90,6 +90,7 @@ import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from
 import VChart from 'vue-echarts';
 import type { Algorithm } from '@/types/algorithm';
 import executionApi from '@/api/execution';
+import algorithmApi from '@/api/algorithm';
 import { createChartOption } from '@/utils/chart-helper';
 
 // 注册必要的组件
@@ -172,8 +173,8 @@ const clearResult = () => {
 // 初始化
 const init = async () => {
   try {
-    const data = await executionApi.getAlgorithms();
-    algorithms.value = data;
+    const data = await algorithmApi.getAlgorithms();
+    algorithms.value = data.results;
   } catch (error) {
     message.error('获取算法列表失败');
   }

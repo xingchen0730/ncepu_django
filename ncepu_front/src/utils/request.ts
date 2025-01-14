@@ -22,7 +22,7 @@ request.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('accessToken');
     if (token) {
-      config.headers['Authorization'] = token;
+      config.headers['Authorization'] = `Bearer ${token}`;
     }
     return config;
   },
@@ -55,15 +55,14 @@ request.interceptors.response.use(
 
         try {
           const res = await authApi.refreshToken(refreshToken);
-          localStorage.setItem('accessToken', res.data.access);
-          localStorage.setItem('refreshToken', res.data.refresh);
+          localStorage.setItem('accessToken', res.access);
 
           // 重试队列中的请求
-          retryQueue.forEach((cb) => cb(res.data.access));
+          retryQueue.forEach((cb) => cb(res.access));
           retryQueue = [];
 
           // 重试当前请求
-          config.headers['Authorization'] = res.data.access;
+          config.headers['Authorization'] = res.access;
           return request(config);
         } catch (refreshError) {
           message.error('登录已过期，请重新登录');

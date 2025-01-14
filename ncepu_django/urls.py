@@ -21,15 +21,18 @@ from django.conf import settings
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from users.views import UserViewSet
+from algorithms.views import AlgorithmViewSet, AlgorithmResultViewSet
 import os
 
 router = DefaultRouter()
 router.register(r'users', UserViewSet)
+router.register(r'algorithm', AlgorithmViewSet)
+router.register(r'algorithm-result', AlgorithmResultViewSet)
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="index.html"), name="index"),
     path('api/', include(router.urls)),
-    path('api/token/login', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
     # 添加静态文件服务
