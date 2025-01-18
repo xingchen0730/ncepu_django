@@ -30,17 +30,5 @@ export default {
    */
   deleteData(id: number | string) {
     return http.delete<void>(`/api/algorithm/${id}`);
-  },
-
-  /**
-   * 获取算法列表（用于选择算法）
-   */
-  getAlgorithms(page = 1, pageSize = 100): Promise<PaginatedResponse<Algorithm>> {
-    return http.get('/api/algorithm', {
-      params: {
-        page,
-        page_size: pageSize
-      }
-    });
   }
 };

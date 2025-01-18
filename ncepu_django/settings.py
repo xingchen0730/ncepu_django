@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
+    'channels',
     'django_filters',
     'django_apscheduler',
     'users.apps.UsersConfig',
@@ -184,9 +185,14 @@ SIMPLE_JWT = {
 
 # 跨域设置
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
+    "http://localhost:3000",  # Vite 开发服务器默认端口
 ]
+
 CORS_ALLOW_CREDENTIALS = True
+
+# 添加预检请求缓存时间（单位：秒）
+CORS_PREFLIGHT_MAX_AGE = 86400  # 24小时
+
 CORS_ALLOW_METHODS = [
     'DELETE',
     'GET',
@@ -195,6 +201,21 @@ CORS_ALLOW_METHODS = [
     'POST',
     'PUT',
 ]
+
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
+
+# 允许所有跨域请求 (开发环境可以使用，生产环境建议使用 CORS_ALLOWED_ORIGINS)
+# CORS_ALLOW_ALL_ORIGINS = True
 
 # 日志配置
 LOGGING = {
@@ -247,4 +268,12 @@ SCHEDULER_CONFIG = {
     "apscheduler.job_defaults.coalesce": False,
     "apscheduler.job_defaults.max_instances": 1,
     "apscheduler.timezone": TIME_ZONE,
+}
+
+# Channels 配置
+ASGI_APPLICATION = 'ncepu_django.asgi.application'
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer'
+    }
 }

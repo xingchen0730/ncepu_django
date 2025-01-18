@@ -44,6 +44,8 @@
 
    # 后端开发服务器
    poetry run python manage.py runserver
+
+   poetry run daphne -b 0.0.0.0 -p 8000 ncepu_django.asgi:application
    ```
 
 2. 生产环境：

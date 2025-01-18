@@ -9,7 +9,8 @@ const request = axios.create({
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json'
-  }
+  },
+  withCredentials: true // 允许跨域请求携带凭证
 });
 
 // 是否正在刷新token

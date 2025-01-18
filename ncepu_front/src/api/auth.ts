@@ -7,6 +7,21 @@ interface Token {
   refresh: string;
 }
 
+interface RegisterData {
+  username: string;
+  password: string;
+}
+
+interface RegisterResponse {
+  user: {
+    id: number;
+    username: string;
+    email: string;
+    mobile: string;
+  };
+  tokens: Token;
+}
+
 export const authApi = {
   // 登录
   async login(data: { username: string; password: string }): Promise<Token> {
@@ -21,6 +36,28 @@ export const authApi = {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         router.push('/login');
+      }
+      throw error;
+    }
+  },
+
+  // 注册
+  async register(data: RegisterData): Promise<RegisterResponse> {
+    try {
+      const response: RegisterResponse = await http.post('/api/users/register/', data);
+      // 自动保存token
+      localStorage.setItem('accessToken', response.tokens.access);
+      localStorage.setItem('refreshToken', response.tokens.refresh);
+      return response;
+    } catch (error: any) {
+      if (error.response?.data) {
+        const errors = error.response.data;
+        // 处理验证错误
+        Object.keys(errors).forEach((key) => {
+          message.error(`${key}: ${errors[key].join(', ')}`);
+        });
+      } else {
+        message.error('注册失败，请重试');
       }
       throw error;
     }

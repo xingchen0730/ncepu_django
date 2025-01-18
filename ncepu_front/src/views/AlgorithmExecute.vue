@@ -57,6 +57,15 @@
             </a-descriptions-item>
           </a-descriptions>
         </a-card>
+
+        <a-card v-if="selectedAlgorithm" class="mb-4">
+          <template #title>执行日志</template>
+          <div class="h-48 p-2 overflow-y-auto rounded bg-gray-50">
+            <div v-for="(msg, index) in executionLogs" :key="index" class="text-sm">
+              {{ msg }}
+            </div>
+          </div>
+        </a-card>
       </a-col>
 
       <!-- 右侧图表区域 -->
@@ -81,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { message } from 'ant-design-vue';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
@@ -92,6 +101,7 @@ import type { Algorithm } from '@/types/algorithm';
 import executionApi from '@/api/execution';
 import algorithmApi from '@/api/algorithm';
 import { createChartOption } from '@/utils/chart-helper';
+import { wsService } from '@/utils/websocket';
 
 // 注册必要的组件
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent]);
@@ -105,6 +115,7 @@ const parameterValues = reactive<Record<string, string | number>>({});
 const lastParams = ref<Record<string, string | number>>();
 const resultTime = ref<string>();
 const chartOptions = ref<Array<{ name: string; code: string; option: any }>>([]);
+const executionLogs = ref<string[]>([]);
 
 // 计算属性
 const hasValidAlgorithm = computed(() => selectedAlgorithm.value?.id != null);
@@ -131,6 +142,15 @@ const handleRun = async () => {
 
   loading.value = true;
   try {
+    // 清空之前的日志
+    executionLogs.value = [];
+    // 发送开始执行消息
+    wsService.send({
+      type: 'algorithm_start',
+      algorithm_id: selectedAlgorithm.value!.id,
+      parameters: parameterValues
+    });
+
     await executionApi.dynamicRun(selectedAlgorithm.value!.id!, parameterValues);
     message.success('算法执行成功，请稍后刷新查看结果');
   } catch (error) {
@@ -173,12 +193,26 @@ const clearResult = () => {
 // 初始化
 const init = async () => {
   try {
-    const data = await algorithmApi.getAlgorithms();
+    const data = await algorithmApi.getPage(1, 100);
     algorithms.value = data.results;
   } catch (error) {
     message.error('获取算法列表失败');
   }
 };
+
+// WebSocket 相关
+onMounted(() => {
+  wsService.connect();
+  wsService.onMessage((data) => {
+    if (data.type === 'algorithm_update') {
+      executionLogs.value.push(data.message);
+    }
+  });
+});
+
+onUnmounted(() => {
+  wsService.disconnect();
+});
 
 init();
 </script>

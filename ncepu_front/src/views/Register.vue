@@ -73,12 +73,15 @@ const rules = {
 const handleSubmit = async (values: any) => {
   try {
     loading.value = true;
-    await authApi.register({
-      username: values.username,
-      password: values.password
-    });
-    message.success('注册成功');
-    router.push('/login');
+    authApi
+      .register({
+        username: values.username,
+        password: values.password
+      })
+      .then(() => {
+        message.success('注册成功');
+        router.push('/login');
+      });
   } catch (error) {
     console.error('注册失败:', error);
     message.error('注册失败，请重试');
