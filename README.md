@@ -69,6 +69,8 @@ CREATE DATABASE ncepu_django CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```bash
    poetry run python manage.py makemigrations algorithms
 
+   poetry run python manage.py migrate django_apscheduler
+
    poetry run python manage.py migrate
    ```
 
