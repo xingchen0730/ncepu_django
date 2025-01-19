@@ -76,7 +76,7 @@ CREATE DATABASE ncepu_django CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 4. 创建管理员用户：
    ```bash
-   poetry run create-admin
+   python manage.py init_admin
    ```
 
 ## API 接口

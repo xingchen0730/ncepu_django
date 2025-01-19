@@ -5,7 +5,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from .models import Algorithm, AlgorithmResult, SystemConfig
 from .serializers import AlgorithmSerializer, AlgorithmResultSerializer, SystemConfigSerializer
 from rest_framework.pagination import PageNumberPagination
-from ncepu_django.utils.algorithm_parser import scan_algorithms
+from ncepu_django.utils.algorithm_parser import scan_algorithms, load_algorithms
 from django.conf import settings
 from django.utils import timezone
 import logging
@@ -13,7 +13,9 @@ from django.db import connection
 from django.db import reset_queries
 import time
 import functools
-import json
+import yaml
+import os
+from django.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -109,9 +111,9 @@ class AlgorithmViewSet(viewsets.ModelViewSet):
             logger.info(f"开始执行算法，ID: {pk}, 参数: {request.data}")
             algorithm = self.get_object()
             result = AlgorithmResult.objects.create(
-                algorithm=algorithm,
+                algorithm_id=algorithm.id,
                 algorithm_name=algorithm.name,
-                parameter_json=request.data,
+                parameter_value=request.data,
                 status='pending',
                 started_at=timezone.now()
             )
@@ -128,60 +130,79 @@ class AlgorithmViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'])
     def list_with_latest_result(self, request):
         """获取算法列表及其最新执行结果"""
-        from django.db import connection
+        name = request.data.get('name')
+        page = int(request.data.get('page', 1))
+        size = int(request.data.get('size', 10))
+        offset = (page - 1) * size
+
         with connection.cursor() as cursor:
-            cursor.execute("""
+            # 先获取总数
+            if name:
+                count_sql = """
+                    SELECT COUNT(1)
+                    FROM algorithms_algorithm a
+                    WHERE a.name ILIKE %s
+                """
+                cursor.execute(count_sql, [f'%{name}%'])
+            else:
+                count_sql = """
+                    SELECT COUNT(1)
+                    FROM algorithms_algorithm
+                """
+                cursor.execute(count_sql)
+            total = cursor.fetchone()[0]
+
+            # 获取分页数据
+            base_sql = """
                 SELECT
-                    a.id,
-                    a.name,
-                    a.library_location,
-                    a.parameter_json,
-                    a.result_json,
-                    a.description,
-                    a.created_at,
-                    a.updated_at,
-                    r.status as latest_status,
-                    r.started_at as latest_started_at,
-                    r.completed_at as latest_completed_at,
-                    r.id as latest_result_id
-                FROM algorithms_algorithm a
-                LEFT JOIN (
-                    SELECT r1.*
-                    FROM algorithms_algorithmresult r1
-                    INNER JOIN (
-                        SELECT algorithm_id, MAX(started_at) as max_started_at
-                        FROM algorithms_algorithmresult
+                    a.id as algorithm_id,
+                    a.name as algorithm_name,
+                    r1.parameter_value,
+                    r1.result_value,
+                    r1.status,
+                    r1.started_at,
+                    r1.completed_at
+                FROM
+                    algorithms_algorithm a
+                LEFT JOIN algorithms_algorithm_result r1
+                    ON a.id = r1.algorithm_id
+                    AND (r1.algorithm_id, r1.started_at) IN (
+                        SELECT
+                            algorithm_id, MAX(started_at) as max_started_at
+                        FROM algorithms_algorithm_result
                         GROUP BY algorithm_id
-                    ) r2 ON r1.algorithm_id = r2.algorithm_id
-                    AND r1.started_at = r2.max_started_at
-                ) r ON a.id = r.algorithm_id
+                    )
+                {where_clause}
                 ORDER BY a.created_at DESC
-            """)
+                LIMIT %s OFFSET %s
+            """
+
+            if name:
+                where_clause = "WHERE a.name ILIKE %s"
+                cursor.execute(
+                    base_sql.format(where_clause=where_clause),
+                    [f'%{name}%', size, offset]
+                )
+            else:
+                where_clause = ""
+                cursor.execute(
+                    base_sql.format(where_clause=where_clause),
+                    [size, offset]
+                )
+
             columns = [col[0] for col in cursor.description]
             results = []
             for row in cursor.fetchall():
                 result = dict(zip(columns, row))
-                # 转换 JSON 字符串为 Python 对象
-                result['parameter_json'] = json.loads(result['parameter_json'])
-                result['result_json'] = json.loads(result['result_json'])
                 # 格式化时间字段
-                for field in ['created_at', 'updated_at', 'latest_started_at', 'latest_completed_at']:
+                for field in ['started_at', 'completed_at']:
                     if result.get(field):
                         result[field] = result[field].strftime('%Y-%m-%d %H:%M:%S')
                 results.append(result)
 
-        # 处理搜索条件
-        name = request.data.get('name', '')
-        if name:
-            results = [r for r in results if name.lower() in r['name'].lower()]
-
-        # 分页
-        start = (int(request.data.get('page', 1)) - 1) * int(request.data.get('size', 10))
-        end = start + int(request.data.get('size', 10))
-
         return Response({
-            'count': len(results),
-            'results': results[start:end],
+            'count': total,
+            'results': results,
             'page_size': int(request.data.get('size', 10)),
             'current_page': int(request.data.get('page', 1))
         })
@@ -189,12 +210,54 @@ class AlgorithmViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get'])
     def history(self, request, pk=None):
         """获取算法的历史执行记录"""
-        algorithm = self.get_object()
         results = AlgorithmResult.objects.filter(
-            algorithm=algorithm
+            algorithm_id=pk
         ).order_by('-started_at')[:10]  # 最近10条记录
         serializer = AlgorithmResultSerializer(results, many=True)
         return Response(serializer.data)
+
+    @action(detail=True, methods=['get'])
+    def get_yaml(self, request, pk=None):
+        """获取算法的 YAML 文件内容"""
+        algorithm = self.get_object()
+        yaml_path = os.path.join(algorithm.library_location, "config.yml")
+        try:
+            with open(yaml_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+            return Response({'content': content})
+        except Exception as e:
+            return Response({'error': str(e)}, status=400)
+
+    @action(detail=True, methods=['post'])
+    def update_yaml(self, request, pk=None):
+        """更新算法的 YAML 文件内容"""
+        algorithm = self.get_object()
+        yaml_content = request.data.get('content')
+
+        try:
+            # 验证 YAML 格式
+            yaml_data = yaml.safe_load(yaml_content)
+            for field in Algorithm.YAML_FIELDS:
+                if field == 'library_location':
+                    continue
+                if field not in yaml_data:
+                    raise ValidationError(f"缺少必要字段: {field}")
+
+            # 写入 YAML 文件
+            yaml_path = os.path.join(algorithm.library_location, "config.yml")
+            with open(yaml_path, 'w', encoding='utf-8') as f:
+                f.write(yaml_content)
+
+            # 重新扫描更新数据库
+            load_algorithms(algorithm.library_location)
+
+            return Response({'message': '更新成功'})
+        except yaml.YAMLError as e:
+            return Response({'error': f'YAML 格式错误: {str(e)}'}, status=400)
+        except ValidationError as e:
+            return Response({'error': str(e)}, status=400)
+        except Exception as e:
+            return Response({'error': f'更新失败: {str(e)}'}, status=400)
 
 
 class AlgorithmResultViewSet(viewsets.ModelViewSet):
@@ -209,14 +272,16 @@ class AlgorithmResultViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'])
     def latest(self, request):
-        """获取每个算法的最新结果"""
+        """获取算法的最新执行结果"""
         algorithm_id = request.query_params.get('algorithm_id')
         if algorithm_id:
-            result = self.get_queryset().filter(algorithm_id=algorithm_id).first()
+            result = self.get_queryset().filter(
+                algorithm_id=algorithm_id
+            ).order_by('-started_at').first()
             if result:
                 serializer = self.get_serializer(result)
                 return Response(serializer.data)
-            return Response({'detail': '未找到结果'}, status=404)
+            return Response()
         return Response({'detail': '请提供 algorithm_id'}, status=400)
 
     @action(detail=True, methods=['post'])

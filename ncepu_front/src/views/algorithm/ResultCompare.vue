@@ -63,6 +63,7 @@ import executionApi from '@/api/execution';
 import algorithmApi from '@/api/algorithm';
 import { cloneDeep } from 'lodash-es';
 import { createChartOption } from '@/utils/chart-helper';
+import { constrainedMemory } from 'process';
 
 // 注册 ECharts 组件
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent]);
@@ -97,11 +98,15 @@ const addCompare = async () => {
   }
 
   try {
-    const result = await executionApi.getResult(algorithm.id!);
+    const result = await executionApi.getLatest(algorithm.id!);
+    if (!result) {
+      message.warning('该算法暂时无结果');
+      return;
+    }
     compareList.value.push(algorithm);
 
     // 更新图表
-    const resultData = result.result_json;
+    const resultData = result.result_value;
     const newChartOptions = cloneDeep(chartOptions.value);
 
     // 更新现有图表
@@ -117,7 +122,7 @@ const addCompare = async () => {
     });
 
     // 添加新图表
-    algorithm.result_json.forEach((item) => {
+    algorithm.result_description.forEach((item) => {
       const existingChart = newChartOptions.find((chart) => chart.code === item.code);
       if (!existingChart && resultData[item.code]) {
         newChartOptions.push(createChartOption(item, algorithm, resultData[item.code]));
@@ -147,26 +152,26 @@ const removeCompare = async (algorithm: Algorithm) => {
 
     // 获取第一个算法的结果作为基础
     const baseAlgorithm = compareList.value[0];
-    const baseResult = await executionApi.getResult(baseAlgorithm.id!);
+    const baseResult = await executionApi.getLatest(baseAlgorithm.id!);
 
     // 为每个图表创建初始选项
-    for (const item of baseAlgorithm.result_json) {
-      if (baseResult.result_json[item.code]) {
-        newChartOptions.push(createChartOption(item, baseAlgorithm, baseResult.result_json[item.code]));
+    for (const item of baseAlgorithm.result_description) {
+      if (baseResult.result_value[item.code]) {
+        newChartOptions.push(createChartOption(item, baseAlgorithm, baseResult.result_value[item.code]));
       }
     }
 
     // 添加其他算法的数据
     for (let i = 1; i < compareList.value.length; i++) {
       const currentAlgorithm = compareList.value[i];
-      const result = await executionApi.getResult(currentAlgorithm.id!);
+      const result = await executionApi.getLatest(currentAlgorithm.id!);
 
       newChartOptions.forEach((chart) => {
-        if (result.result_json[chart.code]) {
+        if (result.result_value[chart.code]) {
           chart.option = createChartOption(
             { name: chart.name, code: chart.code },
             currentAlgorithm,
-            result.result_json[chart.code],
+            result.result_value[chart.code],
             chart.option.series
           ).option;
         }

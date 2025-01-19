@@ -23,12 +23,12 @@ class UserViewSet(viewsets.ModelViewSet):
     def login(self, request):
         username = request.data.get('username')
         password = request.data.get('password')
-     
+
         user = authenticate(username=username, password=password)
         if user:
             refresh = RefreshToken.for_user(user)
             serializer = self.get_serializer(user)
-          
+
             return Response({
                 'user': serializer.data,
                 'tokens': {

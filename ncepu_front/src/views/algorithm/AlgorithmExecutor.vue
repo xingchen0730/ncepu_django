@@ -31,8 +31,8 @@
           </template>
           <template v-if="column.key === 'action'">
             <a-space>
-              <a-button type="primary" size="small" @click="showExecuteModal(record)">执行</a-button>
-              <a-button type="primary" size="small" @click="showHistoryModal(record)">历史</a-button>
+              <a-button type="primary" size="small" @click="showExecuteModal(record.algorithm_id)">执行</a-button>
+              <a-button type="primary" size="small" @click="showHistoryModal(record.algorithm_id)">历史</a-button>
             </a-space>
           </template>
         </template>
@@ -45,24 +45,20 @@
         <a-button key="cancel" @click="handleCancel">取消</a-button>
         <a-button key="execute" type="primary" :loading="executing" @click="handleExecute"> 执行 </a-button>
       </template>
-      <template v-if="selectedAlgorithm">
+      <template v-if="selectedAlgorithmId">
         <a-form :model="parameterValues" layout="vertical">
           <a-form-item
-            v-for="param in selectedAlgorithm.parameter_json"
+            v-for="param in parameterValues"
             :key="param.name"
             :label="param.name"
             :name="param.name"
             :rules="[{ required: true, message: '请输入参数值' }]"
           >
             <template v-if="param.type === 'int' || param.type === 'float'">
-              <a-input-number
-                v-model:value="parameterValues[param.name]"
-                :placeholder="'请输入' + param.name"
-                style="width: 100%"
-              />
+              <a-input-number v-model:value="param.value" :placeholder="'请输入' + param.name" style="width: 100%" />
             </template>
             <template v-else>
-              <a-input v-model:value="parameterValues[param.name]" :placeholder="'请输入' + param.name" />
+              <a-input v-model:value="param.value" :placeholder="'请输入' + param.name" />
             </template>
           </a-form-item>
         </a-form>
@@ -86,7 +82,7 @@
               {{ getStatusText(record.status) }}
             </a-tag>
           </template>
-          <template v-else-if="column.key === 'parameter_json' || column.key === 'result_json'">
+          <template v-else-if="column.key === 'parameter_value' || column.key === 'result_value'">
             <a-button type="link" size="small" @click="showJsonDetail(record[column.dataIndex])"> 查看详情 </a-button>
           </template>
         </template>
@@ -103,7 +99,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import { message } from 'ant-design-vue';
-import type { Algorithm, AlgorithmResult } from '@/types/algorithm';
+import type { AlgorithmResult } from '@/types/algorithm';
+import algorithmApi from '@/api/algorithm';
 import executionApi from '@/api/execution';
 import { wsService } from '@/utils/websocket';
 
@@ -114,22 +111,17 @@ const pagination = reactive({
 });
 
 const columns = [
-  { title: '算法名称', dataIndex: 'name', key: 'name' },
-  { title: '描述', dataIndex: 'description', key: 'description' },
-  {
-    title: '状态',
-    key: 'status',
-    dataIndex: 'latest_status'
-  },
-  { title: '开始时间', dataIndex: 'latest_started_at', key: 'started_at' },
-  { title: '完成时间', dataIndex: 'latest_completed_at', key: 'completed_at' },
+  { title: '算法名称', dataIndex: 'algorithm_name', key: 'algorithm_name' },
+  { title: '状态', key: 'status', dataIndex: 'status' },
+  { title: '开始时间', dataIndex: 'started_at', key: 'started_at' },
+  { title: '完成时间', dataIndex: 'completed_at', key: 'completed_at' },
   { title: '操作', key: 'action', width: 100 }
 ];
 
-const algorithms = ref<Algorithm[]>([]);
+const algorithms = ref<AlgorithmResult[]>([]);
 const loading = ref(false);
 const modalVisible = ref(false);
-const selectedAlgorithm = ref<Algorithm | null>(null);
+const selectedAlgorithmId = ref<number | null>(null);
 const executing = ref(false);
 const parameterValues = ref<Record<string, any>>({});
 const executionLogs = ref<string[]>([]);
@@ -146,26 +138,9 @@ const selectedJson = ref<Record<string, any> | null>(null);
 const historyColumns = [
   { title: '执行时间', dataIndex: 'started_at', key: 'started_at' },
   { title: '完成时间', dataIndex: 'completed_at', key: 'completed_at' },
-  {
-    title: '状态',
-    key: 'status',
-    dataIndex: 'status',
-    width: 100
-  },
-  {
-    title: '参数',
-    key: 'parameter_json',
-    dataIndex: 'parameter_json',
-    width: 100,
-    align: 'center'
-  },
-  {
-    title: '结果',
-    key: 'result_json',
-    dataIndex: 'result_json',
-    width: 100,
-    align: 'center'
-  }
+  { title: '状态', key: 'status', dataIndex: 'status', width: 100 },
+  { title: '参数', key: 'parameter_value', dataIndex: 'parameter_value', width: 100, align: 'center' },
+  { title: '结果', key: 'result_value', dataIndex: 'result_value', width: 100, align: 'center' }
 ];
 
 // 获取算法列表
@@ -187,24 +162,38 @@ const fetchAlgorithms = async () => {
 };
 
 // 显示执行弹窗
-const showExecuteModal = (algorithm: Algorithm) => {
-  selectedAlgorithm.value = algorithm;
-  parameterValues.value = {};
-  executionLogs.value = [];
-  // 设置默认参数值
-  algorithm.parameter_json.forEach((param: any) => {
-    parameterValues.value[param.name] = param.default_value || '';
+const showExecuteModal = (algorithm_id: number) => {
+  selectedAlgorithmId.value = algorithm_id;
+  algorithmApi.getData(algorithm_id).then((algorithm) => {
+    parameterValues.value = [];
+    executionLogs.value = [];
+    // 设置默认参数值
+    algorithm.parameter_description.forEach((param: any) => {
+      parameterValues.value.push({
+        name: param.name,
+        value: param.default_value || ''
+      });
+    });
+    modalVisible.value = true;
   });
-  modalVisible.value = true;
 };
 
 // 执行算法
 const handleExecute = async () => {
-  if (!selectedAlgorithm.value) return;
+  if (!selectedAlgorithmId.value) return;
   executing.value = true;
   try {
+    // 将参数数组转换为map结构
+    const params = parameterValues.value.reduce(
+      (acc: Record<string, any>, curr: { name: string; value: any }) => {
+        acc[curr.name] = curr.value;
+        return acc;
+      },
+      {} as Record<string, any>
+    );
+
     executionApi
-      .run(selectedAlgorithm.value.id!, parameterValues.value)
+      .run(selectedAlgorithmId.value, params)
       .then((_) => fetchAlgorithms())
       .then((_) => {
         message.success('算法开始执行');
@@ -270,9 +259,9 @@ const getStatusText = (status: 'pending' | 'running' | 'completed' | 'failed') =
 };
 
 // 显示历史记录弹窗
-const showHistoryModal = async (algorithm: Algorithm) => {
+const showHistoryModal = async (algorithm_id: number) => {
   try {
-    const res = await executionApi.getHistory(algorithm.id!);
+    const res = await executionApi.getHistory(algorithm_id);
     historyResults.value = res;
     historyModalVisible.value = true;
   } catch (error) {

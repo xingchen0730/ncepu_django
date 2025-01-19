@@ -29,7 +29,7 @@
 import { ref, reactive } from 'vue';
 import { useRouter } from 'vue-router';
 import { message } from 'ant-design-vue';
-import { authApi } from '../api/auth';
+import { authApi } from '@/api/auth';
 
 const router = useRouter();
 const loading = ref(false);

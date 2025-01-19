@@ -1,62 +1,42 @@
 import yaml
 import logging
-from pathlib import Path
 from ncepu_django.algorithms.models import Algorithm
+import os
 
 logger = logging.getLogger(__name__)
 
 
-def parse_algorithm_config(config_path: Path) -> dict:
-    """解析算法配置文件"""
-    with open(config_path, 'r', encoding='utf-8') as f:
-        config = yaml.safe_load(f)
-
-    # 构造参数列表
-    parameters = []
-    for param in config.get('params', []):
-        parameters.append({
-            'name': param['name'],
-            'type': param['type'],
-            'default_value': param.get('default_value', ''),
-            'description': param.get('description', '')
-        })
-
-    # 构造结果列表
-    results = []
-    for result in config.get('result', []):
-        results.append({
-            'code': result['code'],
-            'name': result['name'],
-            'type': result['type'],
-            'description': result.get('description', '')
-        })
-
-    return {
-        'name': config.get('name', ''),
-        'description': config.get('description', ''),
-        'library_location': str(config_path.parent),
-        'parameter_json': parameters,
-        'result_json': results
-    }
-
-
 def scan_algorithms(base_path: str):
-    """扫描算法目录"""
-    base_dir = Path(base_path)
-    logger.info(f"开始扫描算法目录: {base_path}")
+    """扫描并加载算法"""
+    for root, _, files in os.walk(base_path):
+        if 'config.yml' in files:
+            load_algorithms(root)
 
-    for config_path in base_dir.rglob('config.yml'):
-        try:
-            algo_data = parse_algorithm_config(config_path)
-            Algorithm.objects.update_or_create(
-                library_location=algo_data['library_location'],
-                defaults={
-                    'name': algo_data['name'],
-                    'description': algo_data['description'],
-                    'parameter_json': algo_data['parameter_json'],
-                    'result_json': algo_data['result_json']
-                }
-            )
-            logger.info(f"成功加载算法: {algo_data['name']}")
-        except Exception as e:
-            logger.error(f"解析算法配置失败 {config_path}: {str(e)}")
+
+def load_algorithms(algorithm_path: str):
+    """扫描并加载算法"""
+    try:
+        with open(os.path.join(algorithm_path, 'config.yml'), 'r', encoding='utf-8') as f:
+            algo_data = yaml.safe_load(f)
+
+        # 验证必要字段
+        for field in Algorithm.YAML_FIELDS:
+            if field == 'library_location':
+                continue
+            if field not in algo_data:
+                raise ValueError(f"缺少必要字段: {field}")
+
+        # 设置算法位置
+        algo_data['library_location'] = algorithm_path
+
+        Algorithm.objects.update_or_create(
+            library_location=algo_data['library_location'],
+            defaults={
+                field: algo_data[field]
+                for field in Algorithm.YAML_FIELDS
+                if field != 'library_location'
+            }
+        )
+        logger.info(f"成功加载算法: {algo_data['name']}")
+    except Exception as e:
+        logger.error(f"解析算法配置失败 {algorithm_path}: {str(e)}")

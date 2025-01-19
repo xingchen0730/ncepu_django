@@ -39,7 +39,6 @@ makemigrations = "python manage.py makemigrations"
 build-frontend = "scripts.build_frontend:build_frontend"
 build-backend = "scripts.build_backend:build_backend"
 build = "scripts.build_all:build_all"
-create-admin = "scripts.create_admin:create_admin"
 
 [tool.black]
 line-length = 120

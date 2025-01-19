@@ -10,6 +10,13 @@ interface GetAlgorithmsParams {
 
 export default {
   /**
+   * 获取单个算法
+   */
+  getData(id: number): Promise<Algorithm> {
+    return http.get(`/api/algorithm/${id}/`);
+  },
+
+  /**
    * 获取算法列表
    * @param params 分页参数
    */
@@ -50,5 +57,13 @@ export default {
    */
   reload() {
     return http.post('/api/algorithm/reload/');
+  },
+
+  getYaml(id: number): Promise<{ content: string }> {
+    return http.get(`/api/algorithm/${id}/get_yaml/`);
+  },
+
+  updateYaml(id: number, content: string): Promise<{ message: string }> {
+    return http.post(`/api/algorithm/${id}/update_yaml/`, { content });
   }
 };
