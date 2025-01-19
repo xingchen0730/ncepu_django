@@ -43,5 +43,12 @@ export default {
    */
   getList(): Promise<Algorithm[]> {
     return this.getPage({ page: 1, size: 100 }).then((res) => res.results);
+  },
+
+  /**
+   * 手动加载算法
+   */
+  reload() {
+    return http.post('/api/algorithm/reload/');
   }
 };

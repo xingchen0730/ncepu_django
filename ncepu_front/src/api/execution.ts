@@ -1,5 +1,5 @@
 import { http } from '@/utils/request';
-import type { Algorithm } from '@/types/algorithm';
+import type { Algorithm, AlgorithmResult } from '@/types/algorithm';
 import type { PaginatedResponse } from '@/types/common';
 
 export interface ExecutionResult {
@@ -12,20 +12,24 @@ export interface ExecutionResult {
 }
 
 export default {
-  /**
-   * 动态运行算法
-   * @param id 算法ID
-   * @param params 运行参数
-   */
-  dynamicRun(id: number, params: Record<string, string | number>): Promise<ExecutionResult> {
-    return http.post(`/api/algorithm/run/${id}`, params);
+  run(id: number, params: Record<string, any>) {
+    return http.post(`/api/algorithm/${id}/run/`, params);
   },
 
-  /**
-   * 获取运行结果
-   * @param id 执行ID
-   */
-  getResult(id: number): Promise<ExecutionResult> {
-    return http.get(`/api/algorithm-result/${id}`);
+  listWithLatestResult(params: { page: number; size: number; name?: string }): Promise<
+    PaginatedResponse<
+      Algorithm & {
+        latest_status?: string;
+        latest_started_at?: string;
+        latest_completed_at?: string;
+        latest_result_id?: number;
+      }
+    >
+  > {
+    return http.post('/api/algorithm/list_with_latest_result/', params);
+  },
+
+  getHistory(id: number): Promise<AlgorithmResult[]> {
+    return http.get(`/api/algorithm/${id}/history/`);
   }
 };

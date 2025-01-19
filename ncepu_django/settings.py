@@ -13,10 +13,22 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 from pathlib import Path
 from datetime import timedelta
 import os
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# 按优先级加载环境变量
+env_paths = [
+    os.path.join(os.getcwd(), '.env'),  # 当前运行目录
+    os.path.join(os.path.dirname(os.path.dirname(BASE_DIR)), '.env'),  # 项目根目录
+    '/etc/ncepu/.env',  # 系统配置目录
+]
+
+for env_path in env_paths:
+    if os.path.exists(env_path):
+        load_dotenv(env_path)
+        break
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -42,8 +54,8 @@ INSTALLED_APPS = [
     'channels',
     'django_filters',
     'django_apscheduler',
-    'users.apps.UsersConfig',
-    'algorithms.apps.AlgorithmsConfig',
+    'ncepu_django.users.apps.UsersConfig',
+    'ncepu_django.algorithms.apps.AlgorithmsConfig',
     'ncepu_django.apps.NcepuDjangoConfig',
 ]
 
@@ -129,11 +141,11 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'zh-hans'
 
-TIME_ZONE = 'Asia/Shanghai'
+TIME_ZONE = 'Asia/Shanghai'  # 东八区
 
 USE_I18N = True
 
-USE_TZ = True
+USE_TZ = False  # 关闭时区转换，直接使用本地时间
 
 
 # Static files (CSS, JavaScript, Images)
@@ -158,14 +170,19 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ],
     'DEFAULT_RENDERER_CLASSES': [
-        'rest_framework.renderers.JSONRenderer',  # 只使用JSON渲染器
+        'rest_framework.renderers.JSONRenderer',
     ],
     'DEFAULT_PARSER_CLASSES': [
-        'rest_framework.parsers.JSONParser',  # 只使用JSON解析器
+        'rest_framework.parsers.JSONParser',
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 10,
     'DATETIME_FORMAT': '%Y-%m-%d %H:%M:%S',
+    'DATE_FORMAT': '%Y-%m-%d',
+    'TIME_FORMAT': '%H:%M:%S',
+    'DATETIME_INPUT_FORMATS': ['%Y-%m-%d %H:%M:%S', 'iso-8601'],
+    'DATE_INPUT_FORMATS': ['%Y-%m-%d', 'iso-8601'],
+    'TIME_INPUT_FORMATS': ['%H:%M:%S', 'iso-8601'],
     'DEFAULT_FILTER_BACKENDS': [
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
@@ -230,28 +247,21 @@ LOGGING = {
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
-            'formatter': 'verbose',
         },
         'file': {
             'class': 'logging.FileHandler',
-            'filename': 'django.log',
-            'formatter': 'verbose',
+            'filename': 'sql.log',
         },
     },
     'loggers': {
-        '': {
-            'handlers': ['console', 'file'],
-            'level': 'INFO',
+        'django.db.backends': {
+            'handlers': ['console'],  # 可以改为 ['file'] 输出到文件
+            'level': 'DEBUG',
+            'propagate': False,
         },
         'django': {
-            'handlers': ['console', 'file'],
+            'handlers': ['console'],
             'level': 'INFO',
-            'propagate': False,
-        },
-        'django_apscheduler': {
-            'handlers': ['console', 'file'],
-            'level': 'INFO',
-            'propagate': False,
         },
     },
 }
@@ -277,3 +287,6 @@ CHANNEL_LAYERS = {
         'BACKEND': 'channels.layers.InMemoryChannelLayer'
     }
 }
+
+# 算法目录路径 - 优先使用环境变量，否则使用默认路径
+ALGORITHM_PATH = os.getenv('ALGORITHM_PATH', os.path.join(os.getcwd(), 'algorithms'))

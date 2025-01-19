@@ -5,7 +5,7 @@
       <a-form layout="inline" class="flex justify-between">
         <div>
           <a-form-item label="算法名称">
-            <a-input v-model:value="searchForm.name" placeholder="请输入算法名称" allow-clear @change="handleSearch" />
+            <a-input v-model:value="searchForm.name" placeholder="请输入算法名称" allow-clear />
           </a-form-item>
         </div>
         <div>
@@ -18,6 +18,13 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 bg-white rounded-lg">
+      <div class="flex items-center justify-between p-4 border-b border-gray-200">
+        <span class="text-lg font-medium">算法列表</span>
+        <a-button @click="handleReload" :loading="reloading">
+          <template #icon><ReloadOutlined /></template>
+          加载算法
+        </a-button>
+      </div>
       <a-table :columns="columns" :data-source="algorithms" :pagination="pagination" @change="handleTableChange">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'action'">
@@ -119,6 +126,7 @@ import { ref, reactive } from 'vue';
 import { message } from 'ant-design-vue';
 import type { Algorithm, Parameter, Graphics } from '@/types/algorithm';
 import algorithmApi from '@/api/algorithm';
+import { ReloadOutlined } from '@ant-design/icons-vue';
 
 // 表格列定义
 const columns = [
@@ -180,6 +188,8 @@ const pagination = reactive({
 const searchForm = ref({
   name: ''
 });
+
+const reloading = ref(false);
 
 const handleSearch = () => {
   pagination.current = 1;
@@ -255,6 +265,19 @@ const handleTableChange = (pag: any) => {
   pagination.current = pag.current;
   pagination.pageSize = pag.pageSize;
   fetchData();
+};
+
+const handleReload = async () => {
+  reloading.value = true;
+  try {
+    await algorithmApi.reload();
+    message.success('算法加载成功');
+    fetchData(); // 刷新表格数据
+  } catch (error) {
+    message.error('算法加载失败');
+  } finally {
+    reloading.value = false;
+  }
 };
 
 // 初始化

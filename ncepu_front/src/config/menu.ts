@@ -5,7 +5,8 @@ import {
   AppstoreOutlined,
   PlayCircleOutlined,
   LineChartOutlined,
-  SettingOutlined
+  SettingOutlined,
+  ClockCircleOutlined
 } from '@ant-design/icons-vue';
 
 export interface MenuItem {
@@ -58,5 +59,12 @@ export const menuItems: MenuItem[] = [
     title: '配置管理',
     icon: SettingOutlined,
     component: () => import('@/views/algorithm/SystemConfig.vue')
+  },
+  {
+    key: 'schedulerManager',
+    path: '/system/scheduler',
+    title: '定时任务',
+    icon: ClockCircleOutlined,
+    component: () => import('@/views/system/SchedulerManager.vue')
   }
 ];

@@ -1,28 +1,26 @@
-from datetime import datetime
 import logging
-from apscheduler.triggers.cron import CronTrigger
 from .schedulers import scheduler_manager
+from django.conf import settings
+from .utils.algorithm_parser import scan_algorithms
 
 logger = logging.getLogger(__name__)
 
 
-def my_job():
-    message = f"定时任务执行: {datetime.now()}"
-    logger.info(message)
-    print(message)
+def scan_algorithm_task():
+    """扫描算法目录的定时任务"""
+    algorithm_path = settings.ALGORITHM_PATH
+    scan_algorithms(algorithm_path)
 
 
 def init_jobs():
     """初始化定时任务"""
-    try:
-        # 每分钟执行一次
-        scheduler_manager.add_job(
-            my_job,
-            trigger=CronTrigger(minute="*/1"),
-            id="my_job",
-            max_instances=1,
-            replace_existing=True,
-        )
-        logger.info("定时任务初始化成功")
-    except Exception as e:
-        logger.error(f"定时任务初始化失败: {str(e)}")
+    scheduler = scheduler_manager.scheduler
+    
+    # 添加算法扫描任务，每10分钟执行一次
+    scheduler.add_job(
+        scan_algorithm_task,
+        trigger='interval',
+        minutes=1,
+        id='scan_algorithm_task',
+        replace_existing=True
+    )
