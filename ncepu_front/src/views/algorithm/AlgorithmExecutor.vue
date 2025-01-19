@@ -1,207 +1,160 @@
 <template>
-  <div class="p-6">
-    <a-row :gutter="16">
-      <!-- 左侧控制区域 -->
-      <a-col :span="8">
-        <a-card class="mb-4">
-          <template #title>算法选择</template>
-          <a-select
-            v-model:value="selectedAlgorithmId"
-            style="width: 100%"
-            placeholder="请选择算法"
-            @change="handleAlgorithmChange"
+  <div class="flex flex-col min-h-full p-6">
+    <!-- 搜索区域 -->
+    <a-card class="mb-4">
+      <a-form layout="inline" class="flex justify-between">
+        <div>
+          <a-form-item label="算法名称">
+            <a-input v-model:value="searchForm.name" placeholder="请输入算法名称" allow-clear @change="handleSearch" />
+          </a-form-item>
+        </div>
+        <div>
+          <a-form-item>
+            <a-button type="primary" @click="handleSearch">搜索</a-button>
+          </a-form-item>
+        </div>
+      </a-form>
+    </a-card>
+
+    <!-- 表格区域 -->
+    <div class="flex-1 bg-white rounded-lg">
+      <a-table :columns="columns" :data-source="algorithms" :pagination="pagination" @change="handleTableChange">
+        <template #headerCell="{ column }">
+          <span class="font-medium text-gray-700">{{ column.title }}</span>
+        </template>
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'action'">
+            <a-space>
+              <a-button type="primary" size="small" @click="showExecuteModal(record)">执行</a-button>
+            </a-space>
+          </template>
+        </template>
+      </a-table>
+    </div>
+
+    <!-- 执行弹窗 -->
+    <a-modal v-model:open="modalVisible" :title="`执行算法: ${selectedAlgorithm?.name || ''}`" @ok="handleExecute">
+      <template v-if="selectedAlgorithm">
+        <a-form :model="parameterValues" layout="vertical">
+          <a-form-item
+            v-for="param in selectedAlgorithm.parameter_json"
+            :key="param.name"
+            :label="param.name"
+            :name="param.name"
+            :rules="[{ required: true, message: '请输入参数值' }]"
           >
-            <a-select-option v-for="item in algorithms" :key="item.id" :value="item.id">
-              {{ item.name }}
-            </a-select-option>
-          </a-select>
-        </a-card>
+            <template v-if="param.type === 'int' || param.type === 'float'">
+              <a-input-number
+                v-model:value="parameterValues[param.name]"
+                :placeholder="'请输入' + param.name"
+                style="width: 100%"
+              />
+            </template>
+            <template v-else>
+              <a-input v-model:value="parameterValues[param.name]" :placeholder="'请输入' + param.name" />
+            </template>
+          </a-form-item>
+        </a-form>
 
-        <a-card v-if="selectedAlgorithm" class="mb-4">
-          <template #title>参数设置</template>
-          <a-form :model="parameterValues" @finish="handleRun">
-            <a-form-item
-              v-for="param in selectedAlgorithm.parameter_json"
-              :key="param.name"
-              :label="param.name"
-              :name="param.name"
-              :rules="[{ required: true, message: '请输入参数值' }]"
-            >
-              <template v-if="param.type === 'int' || param.type === 'float'">
-                <a-input-number
-                  v-model:value="parameterValues[param.name]"
-                  :placeholder="'请输入' + param.name"
-                  style="width: 100%"
-                />
-              </template>
-              <template v-else>
-                <a-input v-model:value="parameterValues[param.name]" :placeholder="'请输入' + param.name" />
-              </template>
-            </a-form-item>
-
-            <div class="flex gap-2">
-              <a-button type="primary" html-type="submit" :loading="loading">执行</a-button>
-              <a-button @click="refresh">刷新结果</a-button>
-            </div>
-          </a-form>
-        </a-card>
-
-        <a-card v-if="lastParams" class="mb-4">
-          <template #title>历史参数</template>
-          <template #extra>
-            <a-button type="link" danger @click="clearResult"> 清除结果 </a-button>
-          </template>
-          <a-descriptions :column="1">
-            <a-descriptions-item v-for="(value, key) in lastParams" :key="key" :label="key">
-              {{ value }}
-            </a-descriptions-item>
-          </a-descriptions>
-        </a-card>
-
-        <a-card v-if="selectedAlgorithm" class="mb-4">
-          <template #title>执行日志</template>
+        <!-- 执行日志 -->
+        <div v-if="executionLogs.length" class="mt-4">
+          <div class="mb-2 font-bold">执行日志:</div>
           <div class="h-48 p-2 overflow-y-auto rounded bg-gray-50">
-            <div v-for="(msg, index) in executionLogs" :key="index" class="text-sm">
-              {{ msg }}
-            </div>
+            <div v-for="(log, index) in executionLogs" :key="index" class="text-sm">{{ log }}</div>
           </div>
-        </a-card>
-      </a-col>
-
-      <!-- 右侧图表区域 -->
-      <a-col :span="16">
-        <a-card>
-          <template #title>执行结果</template>
-          <template #extra>
-            <span v-if="resultTime">执行时间：{{ resultTime }}</span>
-          </template>
-
-          <div class="grid gap-4">
-            <div v-for="chart in chartOptions" :key="chart.code" class="w-full">
-              <a-card :title="chart.name" class="chart-container">
-                <v-chart :option="chart.option" :autoresize="true" class="chart" />
-              </a-card>
-            </div>
-          </div>
-        </a-card>
-      </a-col>
-    </a-row>
+        </div>
+      </template>
+    </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import { message } from 'ant-design-vue';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
-import { LineChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components';
-import VChart from 'vue-echarts';
 import type { Algorithm } from '@/types/algorithm';
-import executionApi from '@/api/execution';
 import algorithmApi from '@/api/algorithm';
-import { createChartOption } from '@/utils/chart-helper';
+import executionApi from '@/api/execution';
 import { wsService } from '@/utils/websocket';
 
-// 注册必要的组件
-use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent]);
+const pagination = reactive({
+  current: 1,
+  pageSize: 10,
+  total: 0
+});
 
-// 状态定义
-const loading = ref(false);
+const columns = [
+  { title: '算法名称', dataIndex: 'name', key: 'name' },
+  { title: '描述', dataIndex: 'description', key: 'description' },
+  { title: '更新时间', dataIndex: 'updated_at', key: 'updated_at' },
+  { title: '操作', key: 'action', width: 100 }
+];
+
 const algorithms = ref<Algorithm[]>([]);
-const selectedAlgorithmId = ref<number>();
-const selectedAlgorithm = ref<Algorithm>();
-const parameterValues = reactive<Record<string, string | number>>({});
-const lastParams = ref<Record<string, string | number>>();
-const resultTime = ref<string>();
-const chartOptions = ref<Array<{ name: string; code: string; option: any }>>([]);
+const loading = ref(false);
+const modalVisible = ref(false);
+const selectedAlgorithm = ref<Algorithm | null>(null);
+const parameterValues = ref<Record<string, any>>({});
 const executionLogs = ref<string[]>([]);
+const searchForm = ref({
+  name: ''
+});
 
-// 计算属性
-const hasValidAlgorithm = computed(() => selectedAlgorithm.value?.id != null);
-
-// 方法定义
-const handleAlgorithmChange = async (id: number) => {
-  const algorithm = algorithms.value.find((a) => a.id === id);
-  if (algorithm) {
-    selectedAlgorithm.value = algorithm;
-    // 重置并设置默认参数值
-    algorithm.parameter_json.forEach((param) => {
-      parameterValues[param.name] =
-        param.type === 'int' || param.type === 'float' ? Number(param.default_value) : param.default_value;
-    });
-    await fetchLastResult(algorithm.id!);
-  }
-};
-
-const handleRun = async () => {
-  if (!hasValidAlgorithm.value) {
-    message.warning('请先选择算法');
-    return;
-  }
-
+// 获取算法列表
+const fetchAlgorithms = async () => {
   loading.value = true;
   try {
-    // 清空之前的日志
-    executionLogs.value = [];
-    // 发送开始执行消息
-    wsService.send({
-      type: 'algorithm_start',
-      algorithm_id: selectedAlgorithm.value!.id,
-      parameters: parameterValues
+    const res = await algorithmApi.getPage({
+      page: pagination.current,
+      size: pagination.pageSize,
+      name: searchForm.value.name
     });
-
-    await executionApi.dynamicRun(selectedAlgorithm.value!.id!, parameterValues);
-    message.success('算法执行成功，请稍后刷新查看结果');
+    algorithms.value = res.results;
+    pagination.total = res.count;
   } catch (error) {
-    message.error('算法执行失败');
+    message.error('获取算法列表失败');
   } finally {
     loading.value = false;
   }
 };
 
-const refresh = async () => {
-  if (hasValidAlgorithm.value) {
-    await fetchLastResult(selectedAlgorithm.value!.id!);
-  }
+// 显示执行弹窗
+const showExecuteModal = (algorithm: Algorithm) => {
+  selectedAlgorithm.value = algorithm;
+  parameterValues.value = {};
+  executionLogs.value = [];
+  // 设置默认参数值
+  algorithm.parameter_json.forEach((param: any) => {
+    parameterValues.value[param.name] = param.default_value || '';
+  });
+  modalVisible.value = true;
 };
 
-const fetchLastResult = async (algorithmId: number) => {
+// 执行算法
+const handleExecute = async () => {
+  if (!selectedAlgorithm.value) return;
+
   try {
-    const result = await executionApi.getResult(algorithmId);
-    resultTime.value = result.created_at;
-    lastParams.value = result.parameter_json;
-
-    // 更新图表选项
-    if (selectedAlgorithm.value) {
-      chartOptions.value = selectedAlgorithm.value.result_json.map((item) =>
-        createChartOption(item, selectedAlgorithm.value!, result.result_json[item.code])
-      );
-    }
+    await executionApi.dynamicRun(selectedAlgorithm.value.id!, parameterValues.value);
+    message.success('算法执行成功');
   } catch (error) {
-    message.error('获取结果失败');
+    message.error('算法执行失败');
   }
 };
 
-// 添加清除结果方法
-const clearResult = () => {
-  lastParams.value = undefined;
-  resultTime.value = undefined;
-  chartOptions.value = [];
+// 搜索处理
+const handleSearch = () => {
+  fetchAlgorithms();
 };
 
-// 初始化
-const init = async () => {
-  try {
-    const data = await algorithmApi.getPage(1, 100);
-    algorithms.value = data.results;
-  } catch (error) {
-    message.error('获取算法列表失败');
-  }
+const handleTableChange = (pag: any) => {
+  pagination.current = pag.current;
+  pagination.pageSize = pag.pageSize;
+  fetchAlgorithms();
 };
 
-// WebSocket 相关
+// WebSocket 连接
 onMounted(() => {
+  fetchAlgorithms();
   wsService.connect();
   wsService.onMessage((data) => {
     if (data.type === 'algorithm_update') {
@@ -213,21 +166,4 @@ onMounted(() => {
 onUnmounted(() => {
   wsService.disconnect();
 });
-
-init();
 </script>
-
-<style scoped>
-.chart-container {
-  margin-bottom: 16px;
-}
-
-.chart {
-  height: 400px;
-  width: 100%;
-}
-
-:deep(.ant-card-body) {
-  padding: 12px;
-}
-</style>

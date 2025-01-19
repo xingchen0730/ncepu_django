@@ -1,7 +1,23 @@
 <template>
-  <div class="p-6">
-    <div class="bg-white rounded-lg shadow-sm">
-      <!-- 表格区域 -->
+  <div class="flex flex-col min-h-full p-6">
+    <!-- 搜索区域 -->
+    <a-card class="mb-4">
+      <a-form layout="inline" class="flex justify-between">
+        <div>
+          <a-form-item label="算法名称">
+            <a-input v-model:value="searchForm.name" placeholder="请输入算法名称" allow-clear @change="handleSearch" />
+          </a-form-item>
+        </div>
+        <div>
+          <a-form-item>
+            <a-button type="primary" @click="handleSearch">搜索</a-button>
+          </a-form-item>
+        </div>
+      </a-form>
+    </a-card>
+
+    <!-- 表格区域 -->
+    <div class="flex-1 bg-white rounded-lg">
       <a-table :columns="columns" :data-source="algorithms" :pagination="pagination" @change="handleTableChange">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'action'">
@@ -161,10 +177,22 @@ const pagination = reactive({
   total: 0
 });
 
-// 方法
+const searchForm = ref({
+  name: ''
+});
+
+const handleSearch = () => {
+  pagination.current = 1;
+  fetchData();
+};
+
 const fetchData = async () => {
   try {
-    const res = await algorithmApi.getPage(pagination.current, pagination.pageSize);
+    const res = await algorithmApi.getPage({
+      page: pagination.current,
+      size: pagination.pageSize,
+      name: searchForm.value.name
+    });
     algorithms.value = res.results;
     pagination.total = res.count;
   } catch (error) {

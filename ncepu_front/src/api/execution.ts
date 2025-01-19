@@ -17,7 +17,7 @@ export default {
    * @param id 算法ID
    * @param params 运行参数
    */
-  dynamicRun(id: number | string, params: Record<string, string | number>): Promise<ExecutionResult> {
+  dynamicRun(id: number, params: Record<string, string | number>): Promise<ExecutionResult> {
     return http.post(`/api/algorithm/run/${id}`, params);
   },
 
@@ -25,7 +25,7 @@ export default {
    * 获取运行结果
    * @param id 执行ID
    */
-  getResult(id: number | string): Promise<ExecutionResult> {
+  getResult(id: number): Promise<ExecutionResult> {
     return http.get(`/api/algorithm-result/${id}`);
   }
 };

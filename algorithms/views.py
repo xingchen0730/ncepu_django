@@ -33,6 +33,13 @@ class AlgorithmViewSet(viewsets.ModelViewSet):
     ordering_fields = ['created_at', 'updated_at', 'name']
     ordering = ['-created_at']
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        name = self.request.query_params.get('name', None)
+        if name:
+            queryset = queryset.filter(name__icontains=name)
+        return queryset
+
     @action(detail=False, methods=['get'])
     def list_by_name(self, request):
         name = request.query_params.get('name', '')
@@ -41,6 +48,20 @@ class AlgorithmViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(name__icontains=name)
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, methods=['post'])
+    def search(self, request):
+        name = request.data.get('name', None)
+
+        queryset = self.get_queryset()
+        if name:
+            queryset = queryset.filter(name__icontains=name)
+
+        paginator = self.pagination_class()
+        page_data = paginator.paginate_queryset(queryset, request)
+        serializer = self.get_serializer(page_data, many=True)
+
+        return paginator.get_paginated_response(serializer.data)
 
 
 class AlgorithmResultViewSet(viewsets.ModelViewSet):

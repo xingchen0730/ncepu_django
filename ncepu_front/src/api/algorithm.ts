@@ -2,13 +2,19 @@ import { http } from '@/utils/request';
 import type { Algorithm } from '@/types/algorithm';
 import type { PaginatedResponse } from '@/types/common';
 
+interface GetAlgorithmsParams {
+  page: number;
+  size: number;
+  name?: string;
+}
+
 export default {
   /**
    * 获取算法列表
    * @param params 分页参数
    */
-  getPage(page = 1, size = 10): Promise<PaginatedResponse<Algorithm>> {
-    return http.get(`/api/algorithm/?page=${page}&size=${size}`);
+  getPage(params: GetAlgorithmsParams): Promise<PaginatedResponse<Algorithm>> {
+    return http.post('/api/algorithm/search/', params);
   },
 
   /**
@@ -30,5 +36,12 @@ export default {
    */
   deleteData(id: number | string) {
     return http.delete<void>(`/api/algorithm/${id}`);
+  },
+
+  /**
+   * 获取算法列表
+   */
+  getList(): Promise<Algorithm[]> {
+    return this.getPage({ page: 1, size: 100 }).then((res) => res.results);
   }
 };
