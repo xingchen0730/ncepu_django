@@ -1,7 +1,8 @@
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from ncepu_django.schedulers import scheduler_manager
+from .schedulers import scheduler_manager
+from django_apscheduler.models import DjangoJob, DjangoJobExecution
 
 
 class SchedulerViewSet(viewsets.ViewSet):
@@ -48,3 +49,23 @@ class SchedulerViewSet(viewsets.ViewSet):
         """恢复指定任务"""
         scheduler_manager.scheduler.resume_job(pk)
         return Response({'message': f'任务 {pk} 已恢复'})
+
+    @action(detail=False, methods=['post'])
+    def cleanup(self, request):
+        """清理所有任务"""
+        try:
+            from .tasks import cleanup_jobs
+            cleanup_jobs()
+            return Response({'message': '清理成功'})
+        except Exception as e:
+            return Response({'error': str(e)}, status=400)
+
+    @action(detail=True, methods=['delete'])
+    def delete_job(self, request, pk=None):
+        """删除指定任务"""
+        try:
+            DjangoJob.objects.filter(id=pk).delete()
+            DjangoJobExecution.objects.filter(job_id=pk).delete()
+            return Response({'message': '删除成功'})
+        except Exception as e:
+            return Response({'error': str(e)}, status=400)

@@ -79,6 +79,14 @@ CREATE DATABASE ncepu_django CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    python manage.py init_admin
    ```
 
+## 其他
+
+创建环境
+
+```
+conda create -n base1 python=3.8
+```
+
 ## API 接口
 
 ### 认证接口

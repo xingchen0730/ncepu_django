@@ -1,15 +1,23 @@
 import yaml
 import logging
+from django.conf import settings
 from ncepu_django.algorithms.models import Algorithm
 import os
 
 logger = logging.getLogger(__name__)
 
 
+def scan_algorithm_task():
+    """扫描算法目录的定时任务"""
+    algorithm_path = settings.ALGORITHM_PATH
+    scan_algorithms(algorithm_path)
+
+
 def scan_algorithms(base_path: str):
     """扫描并加载算法"""
     for root, _, files in os.walk(base_path):
         if 'config.yml' in files:
+            print(root)
             load_algorithms(root)
 
 

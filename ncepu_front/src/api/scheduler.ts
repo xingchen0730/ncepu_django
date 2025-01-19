@@ -20,5 +20,21 @@ export default {
 
   resumeJob(jobId: string) {
     return http.post<SchedulerResponse>(`/api/scheduler/${jobId}/resume_job/`);
+  },
+
+  deleteJob(jobId: string) {
+    return http.delete(`/api/scheduler/jobs/${jobId}/`);
+  },
+
+  cleanup() {
+    return http.post('/api/scheduler/cleanup/');
+  },
+
+  startJob(jobId: string) {
+    return http.post(`/api/scheduler/jobs/${jobId}/start/`);
+  },
+
+  stopJob(jobId: string) {
+    return http.post(`/api/scheduler/jobs/${jobId}/stop/`);
   }
 };

@@ -5,7 +5,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from .models import Algorithm, AlgorithmResult, SystemConfig
 from .serializers import AlgorithmSerializer, AlgorithmResultSerializer, SystemConfigSerializer
 from rest_framework.pagination import PageNumberPagination
-from ncepu_django.utils.algorithm_parser import scan_algorithms, load_algorithms
+from ncepu_django.utils.scan_algorithms import scan_algorithms, load_algorithms
 from django.conf import settings
 from django.utils import timezone
 import logging
@@ -126,7 +126,6 @@ class AlgorithmViewSet(viewsets.ModelViewSet):
                 status=400
             )
 
-    @query_debugger
     @action(detail=False, methods=['post'])
     def list_with_latest_result(self, request):
         """获取算法列表及其最新执行结果"""
@@ -161,7 +160,8 @@ class AlgorithmViewSet(viewsets.ModelViewSet):
                     r1.result_value,
                     r1.status,
                     r1.started_at,
-                    r1.completed_at
+                    r1.completed_at,
+                    r1.error_message
                 FROM
                     algorithms_algorithm a
                 LEFT JOIN algorithms_algorithm_result r1

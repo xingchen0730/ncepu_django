@@ -16,7 +16,7 @@ a = Analysis(
         'ncepu_django',
         'ncepu_django.users',
         'ncepu_django.algorithms',
-        'ncepu_django.schedulers',
+        'ncepu_django.scheduler',
         'django.middleware',
         'django.template.defaulttags',
         'django.template.loader_tags',

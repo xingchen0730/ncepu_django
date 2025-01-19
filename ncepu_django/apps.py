@@ -8,9 +8,9 @@ class NcepuDjangoConfig(AppConfig):
 
     def ready(self):
         if os.environ.get('RUN_MAIN', None) != 'true':
-            from . import tasks
-            from .schedulers import scheduler_manager
+            from ncepu_django.scheduler.tasks import init_jobs
+            from ncepu_django.scheduler.schedulers import scheduler_manager
             # 初始化定时任务
-            tasks.init_jobs()
+            init_jobs()
             # 启动调度器
             scheduler_manager.start()

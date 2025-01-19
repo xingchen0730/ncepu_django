@@ -26,8 +26,10 @@
           <span class="text-gray-700">{{ column.title }}</span>
         </template>
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key !== 'action'">
-            <span class="text-gray-600">{{ record[column.dataIndex] }}</span>
+          <template v-if="column.key === 'status'">
+            <a-tag :color="getStatusColor(record.status)" class="cursor-pointer" @click="showDetail($event, record)">
+              {{ getStatusText(record.status) }}
+            </a-tag>
           </template>
           <template v-if="column.key === 'action'">
             <a-space>
@@ -93,6 +95,11 @@
     <a-modal v-model:visible="jsonDetailVisible" title="详细信息" width="600px" :footer="null">
       <pre class="p-4 overflow-auto rounded bg-gray-50 max-h-96">{{ formatJson(selectedJson) }}</pre>
     </a-modal>
+
+    <!-- 错误详情弹窗 -->
+    <a-modal v-model:visible="errorDetailVisible" title="错误详情" :footer="null" width="800px">
+      <pre class="text-red-500 whitespace-pre-wrap">{{ selectedError }}</pre>
+    </a-modal>
   </div>
 </template>
 
@@ -143,6 +150,10 @@ const historyColumns = [
   { title: '结果', key: 'result_value', dataIndex: 'result_value', width: 100, align: 'center' }
 ];
 
+const errorDetailVisible = ref(false);
+const selectedError = ref('');
+let timer: number;
+
 // 获取算法列表
 const fetchAlgorithms = async () => {
   loading.value = true;
@@ -154,6 +165,7 @@ const fetchAlgorithms = async () => {
     });
     algorithms.value = res.results;
     pagination.total = res.count;
+    timer = window.setTimeout(fetchAlgorithms, 5000);
   } catch (error) {
     message.error('获取算法列表失败');
   } finally {
@@ -217,6 +229,15 @@ const handleSearch = () => {
   fetchAlgorithms();
 };
 
+const showDetail = (event: Event, record: AlgorithmResult) => {
+  event.stopPropagation();
+  if (record.status === 'failed' && record.error_message) {
+    showErrorDetail(record.error_message);
+  } else {
+    showJsonDetail(record.result_value);
+  }
+};
+
 const handleTableChange = (pag: any) => {
   pagination.current = pag.current;
   pagination.pageSize = pag.pageSize;
@@ -236,14 +257,15 @@ onMounted(() => {
 
 onUnmounted(() => {
   wsService.disconnect();
+  clearTimeout(timer);
 });
 
 const getStatusColor = (status: 'pending' | 'running' | 'completed' | 'failed') => {
   const colors = {
-    pending: 'default',
-    running: 'processing',
-    completed: 'success',
-    failed: 'error'
+    pending: 'orange',
+    running: 'blue',
+    completed: 'green',
+    failed: 'red'
   } as const;
   return colors[status] || 'default';
 };
@@ -285,5 +307,10 @@ const showJsonDetail = (json: Record<string, any>) => {
 const formatJson = (json: Record<string, any> | null) => {
   if (!json) return '';
   return JSON.stringify(json, null, 2);
+};
+
+const showErrorDetail = (error: string) => {
+  selectedError.value = error;
+  errorDetailVisible.value = true;
 };
 </script>

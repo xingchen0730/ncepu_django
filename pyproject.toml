@@ -42,8 +42,12 @@ build = "scripts.build_all:build_all"
 
 [tool.black]
 line-length = 120
-target-version = ['py311']
 include = '\.pyi?$'
+extend-exclude = '''
+# A regex preceded with ^/ will apply only to files and directories
+# in the root of the project.
+^/docs
+'''
 
 [tool.pylint.MASTER]
 load-plugins = "pylint_django"
