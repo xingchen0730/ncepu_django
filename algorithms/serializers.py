@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Algorithm, AlgorithmResult
+from .models import Algorithm, AlgorithmResult, SystemConfig
 
 
 class AlgorithmSerializer(serializers.ModelSerializer):
@@ -24,3 +24,9 @@ class AlgorithmResultSerializer(serializers.ModelSerializer):
         if not isinstance(value, dict):
             raise serializers.ValidationError("返回值列表必须是字典格式")
         return value
+
+
+class SystemConfigSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SystemConfig
+        fields = ['id', 'key', 'value', 'description', 'created_at', 'updated_at']

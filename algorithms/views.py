@@ -1,9 +1,9 @@
-from rest_framework import viewsets, filters
+from rest_framework import viewsets, filters, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
-from .models import Algorithm, AlgorithmResult
-from .serializers import AlgorithmSerializer, AlgorithmResultSerializer
+from .models import Algorithm, AlgorithmResult, SystemConfig
+from .serializers import AlgorithmSerializer, AlgorithmResultSerializer, SystemConfigSerializer
 from rest_framework.pagination import PageNumberPagination
 
 
@@ -64,3 +64,12 @@ class AlgorithmResultViewSet(viewsets.ModelViewSet):
                 return Response(serializer.data)
             return Response({'detail': '未找到结果'}, status=404)
         return Response({'detail': '请提供 algorithm_id'}, status=400)
+
+
+class SystemConfigViewSet(viewsets.ModelViewSet):
+    queryset = SystemConfig.objects.all()
+    serializer_class = SystemConfigSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    filterset_fields = ['key']
+    search_fields = ['key', 'value', 'description']
+    ordering_fields = ['key', 'created_at', 'updated_at']

@@ -21,13 +21,14 @@ from django.conf import settings
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from users.views import UserViewSet
-from algorithms.views import AlgorithmViewSet, AlgorithmResultViewSet
+from algorithms.views import AlgorithmViewSet, AlgorithmResultViewSet, SystemConfigViewSet
 import os
 
 router = DefaultRouter()
 router.register(r'users', UserViewSet)
 router.register(r'algorithm', AlgorithmViewSet)
 router.register(r'algorithm-result', AlgorithmResultViewSet)
+router.register(r'configs', SystemConfigViewSet)
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="index.html"), name="index"),

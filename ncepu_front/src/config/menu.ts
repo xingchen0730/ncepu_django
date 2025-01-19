@@ -1,42 +1,62 @@
-import { HomeOutlined, DatabaseOutlined, AppstoreOutlined, PlayCircleOutlined, LineChartOutlined } from '@ant-design/icons-vue';
-import type { Component } from 'vue';
+import { Component } from 'vue';
+import {
+  HomeOutlined,
+  DatabaseOutlined,
+  AppstoreOutlined,
+  PlayCircleOutlined,
+  LineChartOutlined,
+  SettingOutlined
+} from '@ant-design/icons-vue';
 
 export interface MenuItem {
   key: string;
-  title: string;
-  icon: Component;
   path: string;
+  title: string;
+  icon?: Component;
+  component: () => Promise<any>;
 }
 
 export const menuItems: MenuItem[] = [
   {
     key: 'home',
+    path: '/',
     title: '首页',
     icon: HomeOutlined,
-    path: '/'
+    component: () => import('@/views/Home.vue')
   },
   {
-    key: 'data-manage',
+    key: 'dataManage',
+    path: '/data-manage',
     title: '数据管理',
     icon: DatabaseOutlined,
-    path: '/data-manage'
+    component: () => import('@/views/algorithm/DataManager.vue')
   },
   {
-    key: 'algorithm-manage',
-    title: '算法管理',
+    key: 'algorithmManage',
+    path: '/algorithm-manage',
+    title: '算法列表',
     icon: AppstoreOutlined,
-    path: '/algorithm-manage'
+    component: () => import('@/views/algorithm/AlgorithmManager.vue')
   },
   {
-    key: 'algorithm-execute',
+    key: 'algorithmExecute',
+    path: '/algorithm-execute',
     title: '算法执行',
     icon: PlayCircleOutlined,
-    path: '/algorithm-execute'
+    component: () => import('@/views/algorithm/AlgorithmExecutor.vue')
   },
   {
-    key: 'result-compare',
+    key: 'resultCompare',
+    path: '/result-compare',
     title: '结果对比',
     icon: LineChartOutlined,
-    path: '/result-compare'
+    component: () => import('@/views/algorithm/ResultCompare.vue')
+  },
+  {
+    key: 'systemConfig',
+    path: '/system-config',
+    title: '配置管理',
+    icon: SettingOutlined,
+    component: () => import('@/views/algorithm/SystemConfig.vue')
   }
 ];
