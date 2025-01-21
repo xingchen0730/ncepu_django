@@ -12,7 +12,7 @@ def init_jobs():
     scheduler.add_job(
         scan_pending_algorithms,
         trigger='interval',
-        seconds=5,
+        minutes=1,
         id='scan_pending_algorithms_task',
         replace_existing=True
     )
