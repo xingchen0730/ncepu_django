@@ -2,6 +2,7 @@ import axios from 'axios';
 import { message } from 'ant-design-vue';
 import router from '../router';
 import { authApi } from '../api/auth';
+import { API_URLS } from '@/constants/api';
 
 // 创建 axios 实例
 const request = axios.create({
@@ -40,14 +41,10 @@ request.interceptors.response.use(
   async (error) => {
     const { config, response } = error;
 
-    if (response?.status === 401) {
+    if (response?.status === 401 && config.url !== API_URLS.AUTH.REFRESH) {
       const refreshToken = localStorage.getItem('refreshToken');
-
       if (!refreshToken) {
-        message.error('登录已过期，请重新登录');
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        router.push('/login');
+        authApi.clearAuthAndRedirectToLogin();
         return Promise.reject(error);
       }
 
@@ -66,10 +63,7 @@ request.interceptors.response.use(
           config.headers['Authorization'] = res.access;
           return request(config);
         } catch (refreshError) {
-          message.error('登录已过期，请重新登录');
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-          router.push('/login');
+          authApi.clearAuthAndRedirectToLogin();
           return Promise.reject(refreshError);
         } finally {
           isRefreshing = false;
