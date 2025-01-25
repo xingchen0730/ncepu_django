@@ -7,9 +7,9 @@ class WebSocketService {
     this.wsUrl = import.meta.env.VITE_WS_URL;
   }
 
-  connect() {
+  connect(path: string) {
     if (!this.socket) {
-      this.socket = new WebSocket(`${this.wsUrl}/ws/algorithm/`);
+      this.socket = new WebSocket(`${this.wsUrl}/ws/${path}/`);
 
       this.socket.onopen = () => {
         console.log('WebSocket connected');

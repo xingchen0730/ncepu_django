@@ -1,6 +1,7 @@
 from apscheduler.schedulers.background import BackgroundScheduler
 from django_apscheduler.jobstores import DjangoJobStore
 from django.conf import settings
+from .monitors import JobEventListener
 import logging
 import atexit
 
@@ -11,6 +12,7 @@ class SchedulerManager:
     _instance = None
     _scheduler = None
     _initialized = False
+    _listener = None
 
     def __new__(cls):
         if cls._instance is None:
@@ -31,6 +33,8 @@ class SchedulerManager:
                 # 确保只添加一次 jobstore
                 if 'default' not in self._scheduler._jobstores:
                     self._scheduler.add_jobstore(DjangoJobStore(), 'default')
+                if not self._listener:
+                    self._listener = JobEventListener(self._scheduler)
                 self._scheduler.start()
                 logger.info("调度器启动成功")
         except Exception as e:

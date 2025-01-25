@@ -45,7 +45,7 @@
     <a-modal v-model:open="modalVisible" title="算法执行" @ok="handleExecute" @cancel="handleCancel">
       <template #footer>
         <a-button key="cancel" @click="handleCancel">取消</a-button>
-        <a-button key="execute" type="primary" :loading="executing" @click="handleExecute"> 执行 </a-button>
+        <a-button key="execute" type="primary" :loading="executing" @click="handleExecute">执行</a-button>
       </template>
       <template v-if="selectedAlgorithmId">
         <a-form :model="parameterValues" layout="vertical">
@@ -76,7 +76,7 @@
     </a-modal>
 
     <!-- 历史记录弹窗 -->
-    <a-modal v-model:visible="historyModalVisible" title="执行历史" width="800px" :footer="null" @cancel="handleHistoryCancel">
+    <a-modal v-model:open="historyModalVisible" title="执行历史" width="800px" :footer="null" @cancel="handleHistoryCancel">
       <a-table :columns="historyColumns" :data-source="historyResults" :pagination="false" :scroll="{ x: 700 }" size="small">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
@@ -247,7 +247,7 @@ const handleTableChange = (pag: any) => {
 // WebSocket 连接
 onMounted(() => {
   fetchAlgorithms();
-  wsService.connect();
+  wsService.connect('algorithm');
   wsService.onMessage((data) => {
     if (data.type === 'algorithm_update') {
       executionLogs.value.push(data.message);

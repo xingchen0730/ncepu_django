@@ -45,6 +45,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { message } from 'ant-design-vue';
 import type { Job } from '@/types/scheduler';
 import schedulerApi from '@/api/scheduler';
+import { wsService } from '@/utils/websocket';
 
 const columns = [
   { title: '任务ID', dataIndex: 'id', key: 'id', width: 200 },
@@ -59,14 +60,12 @@ const columns = [
 const jobs = ref<Job[]>([]);
 const loading = ref(false);
 const schedulerRunning = ref(false);
-let timer: number;
 
 const fetchJobs = async () => {
   try {
     const data = await schedulerApi.getJobs();
     jobs.value = data.jobs;
     schedulerRunning.value = data.scheduler_running;
-    timer = window.setTimeout(fetchJobs, 5000);
   } catch (error) {
     message.error('获取任务列表失败');
   }
@@ -120,9 +119,18 @@ const handleResumeJob = async (record: Job) => {
 
 onMounted(() => {
   fetchJobs();
+  // 连接WebSocket
+  wsService.connect('scheduler');
+  wsService.onMessage((data) => {
+    console.log(data);
+    if (data.type === 'job_update') {
+      // 收到任务状态更新时刷新列表
+      fetchJobs();
+    }
+  });
 });
 
 onUnmounted(() => {
-  clearTimeout(timer);
+  wsService.disconnect();
 });
 </script>
