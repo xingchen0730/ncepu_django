@@ -1,6 +1,5 @@
 from apscheduler.events import (
-    EVENT_JOB_EXECUTED, EVENT_JOB_ERROR,
-    EVENT_JOB_ADDED, EVENT_JOB_REMOVED, EVENT_JOB_MODIFIED
+    EVENT_JOB_EXECUTED, EVENT_JOB_ERROR
 )
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
@@ -19,10 +18,7 @@ class JobEventListener:
         """注册事件监听器"""
         self.scheduler.add_listener(self.job_event_listener,
                                     EVENT_JOB_EXECUTED |
-                                    EVENT_JOB_ERROR |
-                                    EVENT_JOB_ADDED |
-                                    EVENT_JOB_REMOVED |
-                                    EVENT_JOB_MODIFIED
+                                    EVENT_JOB_ERROR
                                     )
 
     def job_event_listener(self, event):
@@ -30,10 +26,7 @@ class JobEventListener:
         try:
             event_mapping = {
                 EVENT_JOB_EXECUTED: ('completed', '执行完成'),
-                EVENT_JOB_ERROR: ('failed', '执行失败'),
-                EVENT_JOB_ADDED: ('added', '已添加'),
-                EVENT_JOB_REMOVED: ('removed', '已移除'),
-                EVENT_JOB_MODIFIED: ('modified', '已修改')
+                EVENT_JOB_ERROR: ('failed', '执行失败')
             }
 
             status, message = event_mapping.get(event.code, (None, None))
@@ -52,6 +45,17 @@ class JobEventListener:
                 "scheduler",
                 {
                     "type": "job_update",
+                    "message": {
+                        "job_id": job_id,
+                        "status": status,
+                        "message": message
+                    }
+                }
+            )
+            async_to_sync(self.channel_layer.group_send)(
+                "algorithm",
+                {
+                    "type": "algorithm_message",
                     "message": {
                         "job_id": job_id,
                         "status": status,

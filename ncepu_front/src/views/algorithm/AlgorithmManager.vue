@@ -125,11 +125,7 @@
     </a-modal>
 
     <!-- YAML 编辑弹窗 -->
-    <a-modal v-model:visible="yamlModalVisible" title="编辑 YAML" width="800px">
-      <template #footer>
-        <a-button key="cancel" @click="yamlModalVisible = false">取消</a-button>
-        <a-button key="execute" type="primary" @click="handleYamlSave"> 保存 </a-button>
-      </template>
+    <a-modal v-model:open="yamlModalVisible" title="编辑 YAML" width="800px" @ok="handleYamlSave">
       <MonacoEditor v-model:value="yamlContent" language="yaml" :height="500" theme="vs-dark" />
     </a-modal>
 

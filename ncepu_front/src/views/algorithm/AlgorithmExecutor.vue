@@ -92,12 +92,12 @@
     </a-modal>
 
     <!-- JSON详情弹窗 -->
-    <a-modal v-model:visible="jsonDetailVisible" title="详细信息" width="600px" :footer="null">
+    <a-modal v-model:open="jsonDetailVisible" title="详细信息" width="600px" :footer="null">
       <pre class="p-4 overflow-auto rounded bg-gray-50 max-h-96">{{ formatJson(selectedJson) }}</pre>
     </a-modal>
 
     <!-- 错误详情弹窗 -->
-    <a-modal v-model:visible="errorDetailVisible" title="错误详情" :footer="null" width="800px">
+    <a-modal v-model:open="errorDetailVisible" title="错误详情" :footer="null" width="800px">
       <pre class="text-red-500 whitespace-pre-wrap">{{ selectedError }}</pre>
     </a-modal>
   </div>
@@ -152,7 +152,6 @@ const historyColumns = [
 
 const errorDetailVisible = ref(false);
 const selectedError = ref('');
-let timer: number;
 
 // 获取算法列表
 const fetchAlgorithms = async () => {
@@ -165,7 +164,6 @@ const fetchAlgorithms = async () => {
     });
     algorithms.value = res.results;
     pagination.total = res.count;
-    timer = window.setTimeout(fetchAlgorithms, 5000);
   } catch (error) {
     message.error('获取算法列表失败');
   } finally {
@@ -250,14 +248,13 @@ onMounted(() => {
   wsService.connect('algorithm');
   wsService.onMessage((data) => {
     if (data.type === 'algorithm_update') {
-      executionLogs.value.push(data.message);
+      fetchAlgorithms();
     }
   });
 });
 
 onUnmounted(() => {
   wsService.disconnect();
-  clearTimeout(timer);
 });
 
 const getStatusColor = (status: 'pending' | 'running' | 'completed' | 'failed') => {

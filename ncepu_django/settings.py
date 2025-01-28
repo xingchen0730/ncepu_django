@@ -256,7 +256,7 @@ LOGGING = {
     'loggers': {
         'django.db.backends': {
             'handlers': ['console'],  # 可以改为 ['file'] 输出到文件
-            'level': 'DEBUG',
+            'level': 'INFO',
             'propagate': False,
         },
         'django': {
