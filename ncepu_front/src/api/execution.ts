@@ -13,14 +13,14 @@ export default {
   },
 
   run(id: number, params: Record<string, any>) {
-    return http.post(`/api/algorithm/${id}/run/`, params);
+    return http.post(`/api/algorithm-result/${id}/run/`, params);
   },
 
   listWithLatestResult(params: { page: number; size: number; name?: string }): Promise<PaginatedResponse<AlgorithmResult>> {
-    return http.post('/api/algorithm/list_with_latest_result/', params);
+    return http.post('/api/algorithm-result/list_with_latest_result/', params);
   },
 
   getHistory(id: number): Promise<AlgorithmResult[]> {
-    return http.get(`/api/algorithm/${id}/history/`);
+    return http.get(`/api/algorithm-result/${id}/history/`);
   }
 };
