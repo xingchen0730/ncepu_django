@@ -125,8 +125,19 @@
     </a-modal>
 
     <!-- YAML 编辑弹窗 -->
-    <a-modal v-model:open="yamlModalVisible" title="编辑 YAML" width="800px" @ok="handleYamlSave">
-      <MonacoEditor v-model:value="yamlContent" language="yaml" :height="500" theme="vs-dark" />
+    <a-modal v-model:open="yamlModalVisible" title="编辑 YAML" width="80%" @ok="handleYamlSave">
+      <div class="h-[600px] border border-gray-200">
+        <MonacoEditor
+          v-model:value="yamlContent"
+          language="yaml"
+          :options="{
+            theme: 'vs-dark',
+            automaticLayout: true,
+            minimap: { enabled: true },
+            scrollBeyondLastLine: false
+          }"
+        />
+      </div>
     </a-modal>
 
     <!-- 删除确认弹窗 -->
