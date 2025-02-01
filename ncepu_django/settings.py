@@ -293,3 +293,6 @@ ALGORITHM_PATH = os.getenv('ALGORITHM_PATH')
 
 # Conda配置
 CONDA_ROOT = os.environ.get('CONDA_ROOT')
+
+# 数据目录路径 - 优先使用环境变量，否则使用默认路径
+DATA_PATH = os.getenv('DATA_PATH')

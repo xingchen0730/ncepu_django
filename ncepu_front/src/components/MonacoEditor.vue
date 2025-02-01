@@ -1,58 +1,48 @@
 <template>
-  <div id="monaco-editor" :style="{ height: `${height}px` }" />
+  <div ref="editorContainer" class="w-full h-full"></div>
 </template>
+
 <script setup lang="ts">
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import * as monaco from 'monaco-editor';
-import { onMounted, onBeforeUnmount, watch } from 'vue';
 
-const props = defineProps({
-  value: {
-    type: String,
-    default: ''
-  },
-  language: {
-    type: String,
-    default: 'yaml'
-  },
-  theme: {
-    type: String,
-    default: 'vs-dark'
-  },
-  height: {
-    type: Number,
-    default: 300
-  }
-});
+const props = defineProps<{
+  value?: string;
+  options?: monaco.editor.IStandaloneEditorConstructionOptions;
+}>();
 
-const emit = defineEmits(['update:value']);
-let editor: monaco.editor.IStandaloneCodeEditor | null = null;
+const emit = defineEmits<{
+  (e: 'update:value', value: string): void;
+}>();
+
+const editorContainer = ref<HTMLElement>();
+let editor: monaco.editor.IStandaloneCodeEditor | undefined;
 
 onMounted(() => {
-  editor = monaco.editor.create(document.getElementById('monaco-editor')!, {
-    value: props.value,
-    language: props.language,
-    theme: props.theme,
-    automaticLayout: true,
-    minimap: { enabled: false }
-  });
+  if (editorContainer.value) {
+    editor = monaco.editor.create(editorContainer.value, {
+      value: props.value || '',
+      ...props.options
+    });
 
-  editor.onDidChangeModelContent(() => {
-    emit('update:value', editor?.getValue());
-  });
-});
-
-watch(
-  () => props.value,
-  (newValue) => {
-    if (editor && newValue !== editor.getValue()) {
-      editor.setValue(newValue);
-    }
+    editor.onDidChangeModelContent(() => {
+      emit('update:value', editor?.getValue() || '');
+    });
   }
-);
+});
 
 onBeforeUnmount(() => {
   if (editor) {
     editor.dispose();
   }
 });
+
+watch(
+  () => props.value,
+  (newValue) => {
+    if (editor && newValue !== editor.getValue()) {
+      editor.setValue(newValue || '');
+    }
+  }
+);
 </script>

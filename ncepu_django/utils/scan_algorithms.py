@@ -17,7 +17,6 @@ def scan_algorithms(base_path: str):
     """扫描并加载算法"""
     for root, _, files in os.walk(base_path):
         if 'config.yml' in files:
-            print(root)
             load_algorithms(root)
 
 

@@ -6,8 +6,8 @@
     width="240"
     :trigger="null"
   >
-    <div class="logo">
-      <span class="logo-text">NCEPU</span>
+    <div class="logo-container">
+      <img src="@assets/logo.svg" :class="['logo', { collapsed: collapsed }]" alt="logo" />
     </div>
 
     <a-menu v-model:selectedKeys="selectedKeys" theme="dark" mode="inline" class="border-r-0 min-h-[calc(100vh-120px)]">
@@ -20,7 +20,7 @@
     </a-menu>
 
     <div
-      class="absolute bottom-0 w-full h-[60px] flex items-center justify-center cursor-pointer hover:bg-[#1890ff] transition-colors duration-300"
+      class="absolute bottom-0 w-full h-[40px] flex items-center justify-center cursor-pointer hover:bg-[#1890ff] transition-colors duration-300"
       @click="toggleCollapsed"
     >
       <MenuFoldOutlined v-if="!collapsed" class="text-lg text-white" />
@@ -71,15 +71,21 @@ defineExpose({
 </script>
 
 <style scoped>
-.logo {
+.logo-container {
   height: 32px;
   margin: 16px;
-  text-align: center;
-  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
-.logo-text {
-  font-size: 20px;
-  font-weight: bold;
+.logo {
+  height: 48px;
+  width: auto;
+  transition: all 0.3s;
+}
+
+.logo.collapsed {
+  height: 32px;
 }
 </style>

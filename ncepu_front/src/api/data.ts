@@ -5,6 +5,7 @@ export interface DataFile {
   id: number;
   name: string;
   file_path: string;
+  folder_path: string;
   file_size: number;
   file_type: string;
   description: string;
@@ -13,24 +14,22 @@ export interface DataFile {
 
 export const dataApi = {
   getFiles(): Promise<PaginatedResponse<DataFile>> {
-    return http.get('/api/data-files/');
+    return http.post('/api/data-file/search/');
   },
 
   uploadFile(formData: FormData): Promise<DataFile> {
-    return http.post('/api/data-files/', formData, {
+    return http.post('/api/data-file/', formData, {
       headers: {
         'Content-Type': 'multipart/form-data'
       }
     });
   },
 
-  downloadFile(id: number): Promise<any> {
-    return http.get(`/api/data-files/${id}/download/`, {
-      responseType: 'blob'
-    });
+  deleteFile(id: number): Promise<void> {
+    return http.delete(`/api/data-file/${id}/`);
   },
 
-  deleteFile(id: number): Promise<void> {
-    return http.delete(`/api/data-files/${id}/`);
+  updateDetail(id: number, description: string): Promise<void> {
+    return http.post(`/api/data-file/${id}/update_detail/`, { description });
   }
 };
