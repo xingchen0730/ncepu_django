@@ -117,16 +117,14 @@ class DataFileViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
         try:
-            # 删除原始文件
+            # 删除文件或目录
             if os.path.exists(instance.file_path):
-                os.remove(instance.file_path)
-
-            # 如果是 zip 文件，删除解压目录
-            if instance.file_type == 'zip':
-                extract_dir = os.path.join(settings.DATA_PATH,
-                                           os.path.splitext(instance.name)[0])
-                if os.path.exists(extract_dir):
-                    shutil.rmtree(extract_dir)
+                if os.path.isdir(instance.file_path):
+                    # 如果是目录，使用 shutil.rmtree
+                    shutil.rmtree(instance.file_path)
+                else:
+                    # 如果是文件，使用 os.remove
+                    os.remove(instance.file_path)
 
             return super().destroy(request, *args, **kwargs)
         except Exception as e:
