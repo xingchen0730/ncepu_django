@@ -68,7 +68,7 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue';
 import { message } from 'ant-design-vue';
-import type { Algorithm, Parameter, Graphics } from '@/types/algorithm';
+import type { Algorithm } from '@/types/algorithm';
 import algorithmApi from '@/api/algorithm';
 import MonacoEditor from '@/components/MonacoEditor.vue';
 

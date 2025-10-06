@@ -63,7 +63,6 @@ import executionApi from '@/api/execution';
 import algorithmApi from '@/api/algorithm';
 import { cloneDeep } from 'lodash-es';
 import { createChartOption } from '@/utils/chart-helper';
-import { constrainedMemory } from 'process';
 
 // 注册 ECharts 组件
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent]);

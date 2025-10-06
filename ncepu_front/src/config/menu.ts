@@ -47,20 +47,6 @@ export const menuItems: MenuItem[] = [
     component: () => import('@/views/algorithm/AlgorithmExecutor.vue')
   },
   {
-    key: 'resultCompare',
-    path: '/result-compare',
-    title: '结果对比',
-    icon: LineChartOutlined,
-    component: () => import('@/views/algorithm/ResultCompare.vue')
-  },
-  {
-    key: 'systemConfig',
-    path: '/system-config',
-    title: '配置管理',
-    icon: SettingOutlined,
-    component: () => import('@/views/algorithm/SystemConfig.vue')
-  },
-  {
     key: 'schedulerManager',
     path: '/system/scheduler',
     title: '定时任务',

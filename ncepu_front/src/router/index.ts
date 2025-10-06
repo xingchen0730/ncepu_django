@@ -21,6 +21,11 @@ const routes = [
       name: item.key,
       component: item.component
     }))
+  },
+  {
+    path: '/execution-history/:id',
+    name: 'execution-history',
+    component: () => import('@/views/algorithm/ExecutionHistory.vue')
   }
 ];
 
