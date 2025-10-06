@@ -52,18 +52,15 @@ export default {
     return this.getPage({ page: 1, size: 100 }).then((res) => res.results);
   },
 
-  /**
-   * 手动加载算法
-   */
-  reload() {
-    return http.post('/api/algorithm/reload/');
+  uploadFile(formData: FormData): Promise<Algorithm> {
+    return http.post('/api/algorithm/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
   },
 
-  getYaml(id: number): Promise<{ content: string }> {
-    return http.get(`/api/algorithm/${id}/get_yaml/`);
-  },
-
-  updateYaml(id: number, content: string): Promise<{ message: string }> {
-    return http.post(`/api/algorithm/${id}/update_yaml/`, { content });
+  getParameters(id: number): Promise<{ content: string }> {
+    return http.get(`/api/algorithm/${id}/get_parameters/`);
   }
 };

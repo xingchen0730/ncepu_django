@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 from django.db import connection
-from ..models import AlgorithmResult
+from ..models import AlgorithmResult, Algorithm
 from ..serializers import AlgorithmResultSerializer
 from ..utils import CustomPagination, logger
 
@@ -38,7 +38,7 @@ class AlgorithmResultViewSet(viewsets.ModelViewSet):
         """执行算法"""
         try:
             logger.info(f"开始执行算法，ID: {pk}, 参数: {request.data}")
-            algorithm = self.get_object()
+            algorithm = Algorithm.objects.get(id=pk)
             result = AlgorithmResult.objects.create(
                 algorithm_id=algorithm.id,
                 algorithm_name=algorithm.name,

@@ -3,7 +3,7 @@
     <a-card>
       <template #title>数据文件管理</template>
       <template #extra>
-        <a-upload :customRequest="handleUpload" :showUploadList="false" accept=".zip,.mat">
+        <a-upload :customRequest="handleUpload" :showUploadList="false" accept=".zip">
           <a-button type="primary"> <upload-outlined /> 上传文件 </a-button>
         </a-upload>
       </template>
@@ -12,9 +12,9 @@
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'action'">
             <a-space>
-              <a-button type="link" @click="showDetailModal(record)">维护详情</a-button>
+              <a-button @click="showDetailModal(record)">详情</a-button>
               <a-popconfirm title="确定要删除吗？" @confirm="handleDelete(record.id)">
-                <a-button type="link" danger>删除</a-button>
+                <a-button danger>删除</a-button>
               </a-popconfirm>
             </a-space>
           </template>
@@ -60,12 +60,10 @@ import MonacoEditor from '@/components/MonacoEditor.vue';
 
 const columns = [
   { title: '文件名', dataIndex: 'name', key: 'name' },
-  { title: '文件类型', dataIndex: 'file_type', key: 'file_type' },
   { title: '文件大小', dataIndex: 'file_size', key: 'file_size' },
   { title: '文件路径', dataIndex: 'file_path', key: 'file_path' },
-  { title: '描述', dataIndex: 'description', key: 'description' },
   { title: '上传时间', dataIndex: 'created_at', key: 'created_at' },
-  { title: '操作', key: 'action' }
+  { title: '操作', key: 'action', align: 'center' }
 ];
 
 const dataFiles = ref<DataFile[]>([]);

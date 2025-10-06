@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col min-h-full p-6">
+  <div class="flex flex-col p-6 min-h-full">
     <!-- 搜索区域 -->
     <a-card class="mb-4">
       <a-form layout="inline" class="flex justify-between">
@@ -18,7 +18,7 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 bg-white rounded-lg">
-      <div class="flex items-center justify-between p-4 border-b border-gray-200">
+      <div class="flex justify-between items-center p-4 border-b border-gray-200">
         <span class="text-lg font-medium">算法列表</span>
       </div>
       <a-table :columns="columns" :data-source="algorithms" :pagination="pagination" @change="handleTableChange">
@@ -68,7 +68,7 @@
         <!-- 执行日志 -->
         <div v-if="executionLogs.length" class="mt-4">
           <div class="mb-2 font-bold">执行日志:</div>
-          <div class="h-48 p-2 overflow-y-auto rounded bg-gray-50">
+          <div class="overflow-y-auto p-2 h-48 bg-gray-50 rounded">
             <div v-for="(log, index) in executionLogs" :key="index" class="text-sm">{{ log }}</div>
           </div>
         </div>
@@ -84,16 +84,32 @@
               {{ getStatusText(record.status) }}
             </a-tag>
           </template>
-          <template v-else-if="column.key === 'parameter_value' || column.key === 'result_value'">
-            <a-button type="link" size="small" @click="showJsonDetail(record[column.dataIndex])"> 查看详情 </a-button>
+          <template v-else-if="column.key === 'parameter_value'">
+            <a-button type="link" size="small" @click="showParameter(record.parameter_value)"> 查看参数 </a-button>
+          </template>
+          <template v-else-if="column.key === 'result_value'">
+            <template v-if="record.status === 'completed'">
+              <a-button type="link" size="small" @click="showResultDetail(record.result_value)"> 查看结果 </a-button>
+            </template>
+            <template v-else-if="record.status === 'failed'">
+              <a-button type="link" size="small" @click="showErrorDetail(record.error_message)"> 查看结果 </a-button>
+            </template>
+            <template v-else>
+              <a-button type="link" size="small"> 正在执行 </a-button>
+            </template>
           </template>
         </template>
       </a-table>
     </a-modal>
 
-    <!-- JSON详情弹窗 -->
-    <a-modal v-model:open="jsonDetailVisible" title="详细信息" width="600px" :footer="null">
-      <pre class="p-4 overflow-auto rounded bg-gray-50 max-h-96">{{ formatJson(selectedJson) }}</pre>
+    <!-- JSON参数详情 -->
+    <a-modal v-model:open="parameterVisible" title="执行参数" width="800px" :footer="null">
+      <pre class="overflow-auto p-4 max-h-96 bg-gray-50 rounded">{{ formatJson(parameterJson) }}</pre>
+    </a-modal>
+
+    <!-- 执行结果 -->
+    <a-modal v-model:open="resultVisible" title="执行结果" :footer="null" width="800px">
+      <pre class="overflow-auto p-4 max-h-96 bg-gray-50 rounded">{{ resultJson }}</pre>
     </a-modal>
 
     <!-- 错误详情弹窗 -->
@@ -139,8 +155,10 @@ const searchForm = ref({
 // 历史记录相关状态
 const historyModalVisible = ref(false);
 const historyResults = ref<AlgorithmResult[]>([]);
-const jsonDetailVisible = ref(false);
-const selectedJson = ref<Record<string, any> | null>(null);
+const parameterVisible = ref(false);
+const parameterJson = ref<Record<string, any> | null>(null);
+const resultVisible = ref(false);
+const resultJson = ref('');
 
 const historyColumns = [
   { title: '执行时间', dataIndex: 'started_at', key: 'started_at' },
@@ -177,13 +195,15 @@ const showExecuteModal = (algorithm_id: number) => {
   algorithmApi.getData(algorithm_id).then((algorithm) => {
     parameterValues.value = [];
     executionLogs.value = [];
+
     // 设置默认参数值
-    algorithm.parameter_description.forEach((param: any) => {
+    for (let key in algorithm.parameter_description) {
+      const param = algorithm.parameter_description[key];
       parameterValues.value.push({
-        name: param.name,
-        value: param.default_value || ''
+        name: key,
+        value: param.default_value
       });
-    });
+    }
     modalVisible.value = true;
   });
 };
@@ -232,7 +252,7 @@ const showDetail = (event: Event, record: AlgorithmResult) => {
   if (record.status === 'failed' && record.error_message) {
     showErrorDetail(record.error_message);
   } else {
-    showJsonDetail(record.result_value);
+    showParameter(record.result_value);
   }
 };
 
@@ -295,19 +315,26 @@ const handleHistoryCancel = () => {
 };
 
 // 显示JSON详情
-const showJsonDetail = (json: Record<string, any>) => {
-  selectedJson.value = json;
-  jsonDetailVisible.value = true;
+const showParameter = (parameter: Record<string, any>) => {
+  parameterJson.value = parameter;
+  parameterVisible.value = true;
+};
+
+const showResultDetail = (detail: Record<string, any>) => {
+  resultJson.value = formatJson(detail);
+  console.log(resultJson.value);
+  resultVisible.value = true;
+};
+
+const showErrorDetail = (error: string) => {
+  selectedError.value = error;
+  console.log(selectedError.value);
+  errorDetailVisible.value = true;
 };
 
 // 格式化JSON
 const formatJson = (json: Record<string, any> | null) => {
   if (!json) return '';
   return JSON.stringify(json, null, 2);
-};
-
-const showErrorDetail = (error: string) => {
-  selectedError.value = error;
-  errorDetailVisible.value = true;
 };
 </script>
