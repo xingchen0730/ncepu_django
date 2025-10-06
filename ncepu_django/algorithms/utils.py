@@ -57,3 +57,19 @@ def handle_zip_file(zip_path):
         if os.path.exists(extract_dir):
             shutil.rmtree(extract_dir)
         return None
+
+
+def handle_zip_file_direct(zip_path):
+    """处理 zip 文件，解压到同级目录"""
+    extract_dir = os.path.dirname(zip_path)
+    # current_dir = os.path.splitext(zip_path)[0]
+    try:
+        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+            zip_ref.extractall(extract_dir)
+
+        return os.path.splitext(zip_path)[0]
+    except Exception as e:
+        logger.error(f"处理 zip 文件失败: {str(e)}")
+        if os.path.exists(extract_dir):
+            shutil.rmtree(extract_dir)
+        return None

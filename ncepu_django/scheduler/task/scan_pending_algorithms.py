@@ -25,6 +25,21 @@ def execute_algorithm(result: AlgorithmResult):
         # 解析环境配置
         env_name = algorithm.environment
 
+        params = {}
+        for desc in algorithm.parameter_description:
+            name = desc
+            param_type = algorithm.parameter_description[desc]['type']
+            value = result.parameter_value.get(name)
+
+            if value is not None:
+                if param_type == 'int':
+                    value = int(value)
+                elif param_type == 'float':
+                    value = float(value)
+                elif param_type == 'bool':
+                    value = bool(value)
+                params[name] = value
+
         # 获取当前环境的Python解释器路径
         python_path = PYTHON_PATH.format(env_name=env_name)
         # 构造执行命令
@@ -39,31 +54,13 @@ import contextlib
 sys.path.append('{algorithm.library_location}')
 from {algorithm.entry_point.rsplit('.', 1)[0]} import {algorithm.entry_point.split('.')[-1]}
 
-
-# 获取参数定义
-param_desc = {json.dumps(algorithm.parameter_description)}
-raw_params = {json.dumps(result.parameter_value)}
-
 # 根据参数定义转换类型
-params = {{}}
-for desc in param_desc:
-    name = desc['name']
-    param_type = desc['type']
-    value = raw_params.get(name)
-
-    if value is not None:
-        if param_type == 'int':
-            value = int(value)
-        elif param_type == 'float':
-            value = float(value)
-        elif param_type == 'bool':
-            value = bool(value)
-        params[name] = value
+params = {params}
 
 # 捕获所有输出，只保留最后一行（函数返回值）
 f = io.StringIO()
 with contextlib.redirect_stdout(f):
-    result = {algorithm.entry_point.split('.')[-1]}(**params)
+    result = {algorithm.entry_point.split('.')[-1]}()
     print(json.dumps(result))
 
 # 获取所有输出并只取最后一行

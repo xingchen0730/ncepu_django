@@ -8,7 +8,7 @@ from ..models import Algorithm
 from ..serializers import AlgorithmSerializer
 from django.conf import settings
 import os
-from ..utils import CustomPagination, handle_zip_file
+from ..utils import CustomPagination, handle_zip_file_direct
 import logging
 import shutil
 import json
@@ -77,7 +77,7 @@ class AlgorithmViewSet(viewsets.ModelViewSet):
                 for chunk in file_obj.chunks():
                     f.write(chunk)
 
-            extract_dir = handle_zip_file(file_path)
+            extract_dir = handle_zip_file_direct(file_path)
             if not extract_dir:
                 return Response({'error': '解压失败'}, status=400)
             # 删除zip文件
